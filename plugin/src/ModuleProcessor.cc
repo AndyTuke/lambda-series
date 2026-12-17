@@ -15,12 +15,9 @@ juce::AudioChannelSet setFor(int channels) {
 
 juce::AudioProcessor::BusesProperties ModuleProcessor::makeBuses(const ModuleInfo& info) {
   BusesProperties props;
-  bool first = true;
   for (const auto& port : info.audioPorts) {
     if (port.isInput) continue;  // audio inputs arrive with the first effect module
-    // Only the first output is enabled by default; the rest are optional extra outs.
-    props = props.withOutput(port.name, setFor(port.channels), first);
-    first = false;
+    props = props.withOutput(port.name, setFor(port.channels), port.defaultEnabled);
   }
   return props;
 }
@@ -58,7 +55,16 @@ ModuleProcessor::ModuleProcessor(std::unique_ptr<Module> module)
   paramValues_.assign(params_.size(), 0.0f);
   notes_.reserve(kMaxNotesPerBlock);
   modOut_.assign(info.modOutputs.size(), 0.0f);
-  lastCc_.assign(info.modOutputs.size(), -1);
+  lastCc_.assign(info.modOutputs.size() * 2, -1);
+  lastBend_.assign(info.modOutputs.size(), -1);
+
+  if (!info.modOutputs.empty()) {
+    modTransport_ = new juce::AudioParameterChoice(
+        juce::ParameterID{"mod_transport", 1}, "Mod output",
+        juce::StringArray{"Pitch bend (MIDI channel per output)", "CC pair (positive, negative)"}, 0);
+    addParameter(modTransport_);
+    shellParams_.push_back(modTransport_);
+  }
 }
 
 bool ModuleProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const {
@@ -90,6 +96,7 @@ void ModuleProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
   scratch_.setSize(1, std::max(samplesPerBlock, 1));
   scratch_.clear();
   std::fill(lastCc_.begin(), lastCc_.end(), -1);
+  std::fill(lastBend_.begin(), lastBend_.end(), -1);
   keyState_.fill(0);
   sustainDown_ = false;
   pitchBend_ = 0.0f;
@@ -196,15 +203,32 @@ void ModuleProcessor::allNotesOff(int sampleOffset) {
 }
 
 void ModuleProcessor::sendModOutputs(juce::MidiBuffer& midi) {
-  // 7-bit MIDI CC, sent only when the value changes. Kept in one place so the
-  // transport can be swapped for something higher resolution.
-  const auto& outs = module_->info().modOutputs;
-  for (size_t i = 0; i < outs.size(); ++i) {
-    const float v = outs[i].bipolar ? (modOut_[i] + 1.0f) * 0.5f : modOut_[i];
-    const int cc = juce::jlimit(0, 127, static_cast<int>(std::lround(v * 127.0f)));
-    if (cc == lastCc_[i]) continue;
-    lastCc_[i] = cc;
-    midi.addEvent(juce::MidiMessage::controllerEvent(1, kFirstModCc + static_cast<int>(i), cc), 0);
+  // Signed values (-1..1), sent only when they change. A CC carries 0..127 only, so
+  // pitch bend is the default: it is bipolar and 14-bit, and each output gets its own
+  // MIDI channel (output n on channel n + 1) so one mapping per target is enough. The
+  // alternative is two CCs per output (positive part on CC 20 + 2n, negative part on
+  // CC 21 + 2n), mapped to the same target with opposite signs. Kept in one place so
+  // the transport can be swapped.
+  const size_t numOutputs = module_->info().modOutputs.size();
+  const bool pitchBend = modTransport_ == nullptr || modTransport_->getIndex() == 0;
+  for (size_t i = 0; i < numOutputs; ++i) {
+    const float v = juce::jlimit(-1.0f, 1.0f, modOut_[i]);
+    if (pitchBend) {
+      const int value = juce::jlimit(0, 16383, 8192 + static_cast<int>(std::lround(v * 8191.0f)));
+      if (value == lastBend_[i]) continue;
+      lastBend_[i] = value;
+      midi.addEvent(juce::MidiMessage::pitchWheel(1 + static_cast<int>(i % 16), value), 0);
+      continue;
+    }
+    const int pair[2] = {juce::jlimit(0, 127, static_cast<int>(std::lround(std::max(v, 0.0f) * 127.0f))),
+                         juce::jlimit(0, 127, static_cast<int>(std::lround(std::max(-v, 0.0f) * 127.0f)))};
+    for (size_t half = 0; half < 2; ++half) {
+      int& last = lastCc_[2 * i + half];
+      if (pair[half] == last) continue;
+      last = pair[half];
+      midi.addEvent(juce::MidiMessage::controllerEvent(
+                        1, kFirstModCc + static_cast<int>(2 * i + half), pair[half]), 0);
+    }
   }
 }
 
@@ -215,17 +239,20 @@ juce::AudioProcessorEditor* ModuleProcessor::createEditor() {
 void ModuleProcessor::getStateInformation(juce::MemoryBlock& dest) {
   juce::XmlElement xml("lambda_state");
   for (auto* p : params_) xml.setAttribute(p->paramID, static_cast<double>(p->getValue()));
+  for (auto* p : shellParams_) xml.setAttribute(p->paramID, static_cast<double>(p->getValue()));
   copyXmlToBinary(xml, dest);
 }
 
 void ModuleProcessor::setStateInformation(const void* data, int size) {
   const auto xml = getXmlFromBinary(data, size);
   if (xml == nullptr || !xml->hasTagName("lambda_state")) return;
-  for (auto* p : params_) {
+  auto restore = [&](juce::RangedAudioParameter* p) {
     if (xml->hasAttribute(p->paramID)) {
       p->setValueNotifyingHost(static_cast<float>(xml->getDoubleAttribute(p->paramID)));
     }
-  }
+  };
+  for (auto* p : params_) restore(p);
+  for (auto* p : shellParams_) restore(p);
 }
 
 }  // namespace lambda

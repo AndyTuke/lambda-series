@@ -15,27 +15,58 @@ target_compile_definitions(lambda_plugin_shell INTERFACE
   JUCE_USE_CURL=0
   JUCE_VST3_CAN_REPLACE_VST2=0)
 
+# One plugin product: the generic shell plus one module adapter, as VST3 and CLAP.
+#   lambda_add_module_plugin(<target> PRODUCT_NAME <name> BUNDLE_ID <id>
+#     MANUFACTURER_CODE <4 chars> PLUGIN_CODE <4 chars> CLAP_ID <id> CLAP_FEATURES <features>
+#     SOURCE <file> ADAPTER <library> [MIDI_OUT])
+function(lambda_add_module_plugin target)
+  cmake_parse_arguments(P "MIDI_OUT" "PRODUCT_NAME;BUNDLE_ID;MANUFACTURER_CODE;PLUGIN_CODE;CLAP_ID;SOURCE;ADAPTER" "CLAP_FEATURES" ${ARGN})
+  if(P_MIDI_OUT)
+    set(_midi_out TRUE)
+  else()
+    set(_midi_out FALSE)
+  endif()
+  juce_add_plugin(${target}
+    PRODUCT_NAME "${P_PRODUCT_NAME}"
+    COMPANY_NAME "Transwarp Development Project"
+    BUNDLE_ID ${P_BUNDLE_ID}
+    PLUGIN_MANUFACTURER_CODE ${P_MANUFACTURER_CODE}
+    PLUGIN_CODE ${P_PLUGIN_CODE}
+    FORMATS VST3
+    IS_SYNTH TRUE
+    NEEDS_MIDI_INPUT TRUE
+    NEEDS_MIDI_OUTPUT ${_midi_out}
+    COPY_PLUGIN_AFTER_BUILD FALSE)
+  target_sources(${target} PRIVATE ${P_SOURCE})
+  target_link_libraries(${target}
+    PRIVATE lambda_plugin_shell ${P_ADAPTER}
+    PUBLIC juce::juce_recommended_config_flags)
+  clap_juce_extensions_plugin(TARGET ${target}
+    CLAP_ID "${P_CLAP_ID}"
+    CLAP_FEATURES ${P_CLAP_FEATURES})
+endfunction()
+
 # Macro Oscillator (working title), built on the Plaits adapter.
-juce_add_plugin(lambda_macro_osc
+lambda_add_module_plugin(lambda_macro_osc
   PRODUCT_NAME "Macro Oscillator"
-  COMPANY_NAME "Transwarp Development Project"
   BUNDLE_ID com.transwarp.lambda.macroosc
-  PLUGIN_MANUFACTURER_CODE Twdp
-  PLUGIN_CODE Lmo1
-  FORMATS VST3
-  IS_SYNTH TRUE
-  NEEDS_MIDI_INPUT TRUE
-  NEEDS_MIDI_OUTPUT FALSE
-  COPY_PLUGIN_AFTER_BUILD FALSE)
-
-target_sources(lambda_macro_osc PRIVATE src/MacroOscPlugin.cc)
-target_link_libraries(lambda_macro_osc
-  PRIVATE lambda_plugin_shell lambda_plaits
-  PUBLIC juce::juce_recommended_config_flags)
-
-clap_juce_extensions_plugin(TARGET lambda_macro_osc
+  MANUFACTURER_CODE Twdp PLUGIN_CODE Lmo1
   CLAP_ID "com.transwarp.lambda.macro-oscillator"
-  CLAP_FEATURES instrument synthesizer)
+  CLAP_FEATURES instrument synthesizer
+  SOURCE src/MacroOscPlugin.cc
+  ADAPTER lambda_plaits)
+
+# Poly Slope Generator (working title), built on the Tides 2 adapter. Its outputs are
+# modulation: audio-rate CV on the output buses and MIDI CC for host modulation.
+lambda_add_module_plugin(lambda_poly_slope
+  PRODUCT_NAME "Poly Slope Generator"
+  BUNDLE_ID com.transwarp.lambda.polyslope
+  MANUFACTURER_CODE Twdp PLUGIN_CODE Lps1
+  CLAP_ID "com.transwarp.lambda.poly-slope-generator"
+  CLAP_FEATURES instrument utility
+  SOURCE src/PolySlopePlugin.cc
+  ADAPTER lambda_tides2
+  MIDI_OUT)
 
 if(LAMBDA_BUILD_TESTS)
   # Headless host-style test of the shell, using the Plaits module.

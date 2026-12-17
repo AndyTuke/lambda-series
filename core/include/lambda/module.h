@@ -32,12 +32,15 @@ struct AudioPortInfo {
   std::string name;
   int channels = 1;
   bool isInput = false;
+  // Output ports only: whether the host enables this output at first. Optional
+  // extra outputs (like an aux out) set this false.
+  bool defaultEnabled = true;
 };
 
 struct ModOutputInfo {
   std::string id;
   std::string name;
-  bool bipolar = false;  // false: 0..1, true: -1..1
+  bool bipolar = false;  // informational: the output can go negative
 };
 
 struct ModuleInfo {
@@ -74,7 +77,8 @@ struct ProcessBlock {
   int numNotes = 0;
   // Pitch wheel in semitones (already scaled by the bend range), held for the block.
   float pitchBendSemitones = 0.0f;
-  // One value per ModOutputInfo, written by the module (last value of the block).
+  // One value per ModOutputInfo, written by the module (last value of the block),
+  // always signed -1..1 (a unipolar output just stays within 0..1).
   float* modOutputs = nullptr;
 };
 

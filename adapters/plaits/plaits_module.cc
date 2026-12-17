@@ -71,7 +71,7 @@ PlaitsModule::PlaitsModule() {
   info_.params[kLpgColour] = continuous("lpg_colour", "LPG colour", 0, 1, 0.5f, false);
 
   info_.audioPorts.push_back({"main", "Main", 1, false});
-  info_.audioPorts.push_back({"aux", "Aux", 1, false});
+  info_.audioPorts.push_back({"aux", "Aux", 1, false, false});
 }
 
 PlaitsModule::~PlaitsModule() = default;
@@ -83,35 +83,11 @@ void PlaitsModule::prepare() {
 }
 
 void PlaitsModule::reset() {
-  num_held_ = 0;
-  gate_ = false;
-  note_ = 60.0f;
+  notes_.reset();
   if (!voice_) return;
   std::fill(shared_buffer_.begin(), shared_buffer_.end(), 0);
   stmlib::BufferAllocator allocator(shared_buffer_.data(), shared_buffer_.size());
   voice_->Init(&allocator);
-}
-
-void PlaitsModule::handleNote(const NoteEvent& e) {
-  const int key = static_cast<int>(std::lround(e.note));
-  if (e.on) {
-    if (num_held_ == kMaxHeldNotes) {
-      std::copy(held_.begin() + 1, held_.end(), held_.begin());
-      --num_held_;
-    }
-    held_[num_held_++] = key;
-    note_ = e.note;
-  } else {
-    for (int i = num_held_ - 1; i >= 0; --i) {
-      if (held_[i] == key) {
-        std::copy(held_.begin() + i + 1, held_.begin() + num_held_, held_.begin() + i);
-        --num_held_;
-        break;
-      }
-    }
-    if (num_held_ > 0) note_ = static_cast<float>(held_[num_held_ - 1]);
-  }
-  gate_ = num_held_ > 0;
 }
 
 void PlaitsModule::process(const ProcessBlock& block) {
@@ -139,12 +115,12 @@ void PlaitsModule::process(const ProcessBlock& block) {
     // Note events are applied at chunk boundaries (12 samples, 0.25 ms).
     while (next_note < block.numNotes &&
            block.notes[next_note].sampleOffset < pos + n) {
-      handleNote(block.notes[next_note++]);
+      notes_.handle(block.notes[next_note++]);
     }
 
     plaits::Modulations mod{};
-    mod.note = note_ + kNoteOffset + block.pitchBendSemitones;
-    mod.trigger = gate_ ? 1.0f : 0.0f;
+    mod.note = notes_.note() + kNoteOffset + block.pitchBendSemitones;
+    mod.trigger = notes_.gate() ? 1.0f : 0.0f;
     mod.trigger_patched = true;  // MIDI gate is the trigger input
     // Everything else is unpatched: knobs only, internal envelopes active.
 

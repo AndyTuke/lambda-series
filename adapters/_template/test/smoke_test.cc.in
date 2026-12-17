@@ -1,0 +1,33 @@
+// Smoke test: @TITLE@ renders finite, audible audio at the right pitch or rate.
+// TODO: tighten this as the DSP arrives. The placeholder only checks finiteness.
+#include <cmath>
+#include <cstdio>
+#include <vector>
+
+#include "../@NAME@_module.h"
+
+int main() {
+  lambda::@CLASS@ module;
+  module.prepare();
+  std::vector<float> params;
+  for (const auto& p : module.info().params) params.push_back(p.defaultValue);
+
+  const int n = 4800;
+  std::vector<float> out(n, 0.0f);
+  float* outs[1] = {out.data()};
+  lambda::NoteEvent on{0, true, 60.0f, 1.0f};
+  lambda::ProcessBlock b;
+  b.audioOut = outs;
+  b.numAudioOut = 1;
+  b.numSamples = n;
+  b.paramValues = params.data();
+  b.notes = &on;
+  b.numNotes = 1;
+  module.process(b);
+
+  bool finite = true;
+  for (float s : out) finite = finite && std::isfinite(s);
+  std::printf("%s  output finite\n", finite ? "PASS" : "FAIL");
+  // TODO: add "audible" and "pitch/rate right" checks (CLAUDE.md rule).
+  return finite ? 0 : 1;
+}

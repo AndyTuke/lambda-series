@@ -28,12 +28,16 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### What is deliberately not used
+### Other upstream material
 
-- GPL 3.0 modules (Edges, Grids, Branches): not used, so no GPL obligations apply.
-- The `test/` folders in upstream modules carry GPL headers: never copied or built here.
+- **GPL 3.0 modules (Edges, Grids, Branches):** not used so far. They are AVR code under GPLv3, which is compatible with this project's AGPLv3 licence, so they may be ported in future; they would keep their GPL notices.
+- The `test/` folders in upstream modules are not copied or built here (they are not needed).
 - `stmlib/third_party/STM` (STMicroelectronics firmware libraries): not compiled and not shipped.
-- Hardware designs (CC BY-SA 3.0): not used.
+- **Hardware designs (CC BY-SA 3.0):** not used so far. Circuit models of the analogue modules would be derived from them and must credit the source (see docs/modules.md).
+
+## JUCE
+
+[JUCE](https://juce.com) is used under its **AGPLv3** option (no commercial licence). `clap-juce-extensions` (MIT) provides the CLAP format. The VST3 interface is built from JUCE's bundled VST3 SDK.
 
 ### Trademark
 

@@ -1,6 +1,6 @@
 # λ-series: working rules
 
-These rules were first written by Claude in the scaffold commit (b0eca00), not chosen by the project owner. On 2026-12-17 the owner was walked through them and agreed to keep them, and asked that the working practices of the mu family be replicated here. The licence is still undecided.
+These rules were first written by Claude in the scaffold commit (b0eca00), not chosen by the project owner. On 2026-12-17 the owner was walked through them and agreed to keep them, and asked that the working practices of the mu family be replicated here. 
 
 **Roles (Andy, 2026-12-17):** Andy is the idea generator; Claude is the technical lead and makes the technical decisions. Recommend one option with a short reason. Ask Andy only about product, scope, money, licensing or changes to his machine.
 
@@ -59,7 +59,7 @@ Every commit message has: a subject (with the stage or area), **Issues** (`Close
 
 - `third_party/eurorack` is a pinned submodule. Never edit it. Fix upstream problems with CMake flags (for example the forced `-include cstdio` for Plaits, `_USE_MATH_DEFINES` on Windows), not patches.
 - Desktop builds of upstream code need the `TEST` define. It is set on `lambda_stmlib` as PUBLIC.
-- Never copy or build upstream `test/` folders (GPL headers). Never use the GPL modules: Edges, Grids, Branches.
+- **Licence: AGPLv3** (Andy, 2026-12-17: no paid JUCE licence, so JUCE is used under AGPLv3 and the whole project is AGPLv3; see [LICENSE](LICENSE)). Source must be available to anyone who receives a binary. Upstream MIT code is compatible. The GPLv3 modules (Edges, Grids, Branches) are now allowed licence-wise but need porting off `avrlib`; keep their notices. Do not copy or build upstream `test/` folders (not needed). Hardware designs are CC-BY-SA-3.0: credit them and read docs/modules.md before modelling a circuit.
 - `core` and `adapters` stay JUCE-free. JUCE only goes in `plugin/` (enforced by `check-boundaries.ps1`).
 - Never use "Mutable Instruments" or an upstream module name in a product name, plugin ID, bundle ID or marketing. Source file names and credit lines may name the original (enforced for the plugin CMake by `check-boundaries.ps1`).
 - Parameter IDs in `ModuleInfo` are stable once released. Never rename them.

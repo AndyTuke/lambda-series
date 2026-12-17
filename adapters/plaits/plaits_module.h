@@ -5,11 +5,11 @@
 // upstream project asks that derivative works do not reuse the module name.
 #pragma once
 
-#include <array>
 #include <memory>
 #include <vector>
 
 #include "lambda/module.h"
+#include "lambda/mono_notes.h"
 
 namespace plaits {
 class Voice;
@@ -42,19 +42,11 @@ class PlaitsModule : public Module {
   void process(const ProcessBlock& block) override;
 
  private:
-  static constexpr int kMaxHeldNotes = 32;
-
-  void handleNote(const NoteEvent& e);
-
   ModuleInfo info_;
   std::unique_ptr<plaits::Voice> voice_;
   std::vector<char> shared_buffer_;
 
-  // Monophonic, last-note priority.
-  std::array<int, kMaxHeldNotes> held_{};
-  int num_held_ = 0;
-  float note_ = 60.0f;
-  bool gate_ = false;
+  MonoNotes notes_;  // monophonic, last-note priority
 };
 
 }  // namespace lambda

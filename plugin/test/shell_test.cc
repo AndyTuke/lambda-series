@@ -42,11 +42,13 @@ class RecorderModule : public lambda::Module {
     info_.name = "Recorder";
     info_.acceptsNotes = true;
     info_.audioPorts.push_back({"main", "Main", 1, false});
+    info_.modOutputs.push_back({"mod", "Mod", true});
   }
   const lambda::ModuleInfo& info() const override { return info_; }
   void prepare() override {}
   void reset() override {}
   void process(const lambda::ProcessBlock& b) override {
+    if (b.modOutputs) b.modOutputs[0] = modValue;
     for (int i = 0; i < b.numNotes; ++i) {
       if (!log.empty()) log += ' ';
       log += (b.notes[i].on ? '+' : '-') + std::to_string(static_cast<int>(b.notes[i].note));
@@ -55,6 +57,7 @@ class RecorderModule : public lambda::Module {
       for (int i = 0; i < b.numSamples; ++i) b.audioOut[c][i] = 0.0f;
   }
   std::string log;
+  float modValue = 0.0f;
 
  private:
   lambda::ModuleInfo info_;
@@ -228,6 +231,49 @@ int main() {
     const double f = zeroCrossFreq(bent, 48000.0, 0.1, 0.5);
     std::printf("-- pitch wheel up: %.1f Hz (expected 493.9)\n", f);
     check(std::fabs(f - 493.9) < 493.9 * 0.03, "pitch wheel bends the note by up to 2 semitones");
+  }
+
+  // A signed modulation output goes out as pitch bend (default) or as two CCs.
+  {
+    auto rec = std::make_unique<RecorderModule>();
+    RecorderModule* module = rec.get();
+    lambda::ModuleProcessor proc(std::move(rec));
+    proc.setPlayConfigDetails(0, proc.getTotalNumOutputChannels(), 48000.0, 256);
+    proc.prepareToPlay(48000.0, 256);
+
+    // What the host sees after the value has had time to reach the output.
+    struct Seen { int bend = -1, cc20 = -1, cc21 = -1, bendChannel = -1; };
+    auto run = [&](float value) {
+      module->modValue = value;
+      Seen seen;
+      for (int pass = 0; pass < 8; ++pass) {  // the value reaches the module after the latency
+        juce::AudioBuffer<float> buf(proc.getTotalNumOutputChannels(), 256);
+        buf.clear();
+        juce::MidiBuffer midi;
+        proc.processBlock(buf, midi);
+        for (const auto meta : midi) {
+          const auto m = meta.getMessage();
+          if (m.isPitchWheel()) { seen.bend = m.getPitchWheelValue(); seen.bendChannel = m.getChannel(); }
+          if (m.isController() && m.getControllerNumber() == 20) seen.cc20 = m.getControllerValue();
+          if (m.isController() && m.getControllerNumber() == 21) seen.cc21 = m.getControllerValue();
+        }
+      }
+      return seen;
+    };
+
+    const Seen neg = run(-0.5f), pos = run(0.25f), zero = run(0.0f);
+    std::printf("-- pitch bend: -0.5 -> %d, 0 -> %d, +0.25 -> %d (channel %d)\n", neg.bend,
+                zero.bend, pos.bend, neg.bendChannel);
+    check(std::abs(neg.bend - 4096) <= 2, "pitch bend carries a negative value below centre");
+    check(zero.bend == 8192, "pitch bend centre is zero");
+    check(std::abs(pos.bend - 10240) <= 2, "pitch bend carries a positive value above centre");
+    check(neg.bendChannel == 1 && neg.cc20 == -1, "output 1 uses MIDI channel 1 and no CC by default");
+
+    setPlain(proc, "mod_transport", 1.0f);  // CC pair
+    const Seen n2 = run(-0.5f), p2 = run(0.25f);
+    std::printf("-- CC pair: -0.5 -> %d/%d, +0.25 -> %d/%d\n", n2.cc20, n2.cc21, p2.cc20, p2.cc21);
+    check(n2.cc20 == 0 && std::abs(n2.cc21 - 64) <= 1, "CC pair: a negative value is sent on the negative CC");
+    check(std::abs(p2.cc20 - 32) <= 1 && p2.cc21 == 0, "CC pair: a positive value is sent on the positive CC");
   }
 
   // Saved state restores parameter values.

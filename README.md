@@ -16,9 +16,10 @@ The DSP in this project is by **Emilie Gillet** and was released as open source 
 | `cmake/upstream` | Builds the shared `stmlib` code once. |
 | `core` | The `lambda::Module` interface and `RateBlockAdapter` (host rate and block size to native). No JUCE. |
 | `adapters/<module>` | One adapter per module, wrapping the upstream DSP. |
+| `docs/modules.md` | Roadmap for every upstream module (digital, GPL and analogue), with a placeholder folder each under `adapters/`. New adapters start from `adapters/_template` with `tools/new_adapter.py`. |
 | `plugin` | The JUCE shell (generic `ModuleProcessor`) and one plugin target per product: VST3 and CLAP. JUCE lives only here. |
 
-Not built yet: custom editors, and plugins for further modules. See [backlog.md](backlog.md).
+Not built yet: custom editors, and plugins for further modules (see [docs/modules.md](docs/modules.md)). See [backlog.md](backlog.md).
 
 ## Build and test
 
@@ -37,9 +38,11 @@ ctest --test-dir build -C Release --output-on-failure
 | Module | Adapter | Test |
 |---|---|---|
 | Plaits (working title: Macro Oscillator) | Renders at native 48 kHz, MIDI note and gate in | Pitch and audibility smoke test |
+| Poly Slope Generator plugin (VST3, CLAP) | Tides 2 engine: 4 outputs as audio and as signed modulation (pitch bend per channel or CC pairs), MIDI gate and pitch | Smoke test of rate, pitch and envelope behaviour |
 | Macro Oscillator plugin (VST3, CLAP) | Generic JUCE shell: params, MIDI notes, optional Aux output, latency, state | Host-style test at 44.1/48/96 kHz |
 | (core) rate/block adapter | Any host rate and block size, sample-accurate notes, reports latency | Pitch, level, timing, block-size independence, filter response |
 
 ## Licence
 
-Our own code: licence to be decided. JUCE itself is AGPLv3 or a paid commercial licence; see the backlog. Upstream code keeps its own MIT notices.
+λ-series is released under the **GNU Affero General Public License v3.0** (see [LICENSE](LICENSE)), Copyright (C) 2026 Transwarp Development Project. This follows from using JUCE under its AGPLv3 option rather than a paid commercial licence: the plugins must be AGPLv3 and their source made available to anyone who receives them. The upstream DSP keeps its own MIT notices ([THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)); MIT code is compatible with AGPLv3.
+

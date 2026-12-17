@@ -1,0 +1,36 @@
+// Adapter: @UPSTREAM@ DSP behind lambda::Module.
+//
+// Based on @UPSTREAM@ by Emilie Gillet / Mutable Instruments (check the licence of
+// this module in third_party/eurorack/@UPSTREAM@ and docs/modules.md).
+// "@TITLE@" is a working title: do not reuse the upstream module name.
+#pragma once
+
+#include <memory>
+
+#include "lambda/module.h"
+#include "lambda/mono_notes.h"
+
+namespace lambda {
+
+class @CLASS@ : public Module {
+ public:
+  enum Param {
+    kExample,  // TODO: replace with the module's parameters
+    kNumParams
+  };
+
+  @CLASS@();
+  ~@CLASS@() override;
+
+  const ModuleInfo& info() const override { return info_; }
+  void prepare() override;
+  void reset() override;
+  void process(const ProcessBlock& block) override;
+
+ private:
+  ModuleInfo info_;
+  MonoNotes notes_;
+  // TODO: the upstream DSP object(s), for example std::unique_ptr<upstream::Thing> dsp_;
+};
+
+}  // namespace lambda
