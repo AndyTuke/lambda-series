@@ -66,6 +66,7 @@ Every commit message has: a subject (with the stage or area), **Issues** (`Close
 - Every adapter gets a smoke test that checks the audio is finite and audible and the pitch is right.
 - Process code in `Module::process` and the shell's `processBlock` must be real-time safe: no allocation, locks or I/O. All allocation in `prepare`/`prepareToPlay`.
 - Every control that has a CV input on the hardware is a host modulation target (`ParamInfo::modulatable`); modulation outputs go through one function (`ModuleProcessor::sendModOutputs`) so the transport can change.
+- **Clocking** (decided with Andy 2026-12-17): every module that runs to a clock offers the same three sources: **Free** (own rate), **Host tempo** (a note-division setting from `lambda/tempo_sync.h`, locked to the host's beat position in `Transport`, never to a measured rate, so loops, jumps and tempo changes stay locked; runs on at the tempo while stopped; falls back to Free if the host gives no tempo) and **MIDI notes** (each note-on is a clock pulse). Reuse the shared pieces; do not invent a per-module scheme.
 - Bitwig-specific builds (Patchbay/Nitro) are free and as-is, never sold (Andy, 2026-12-17).
 
 ## Code style (mandatory)

@@ -34,6 +34,18 @@ void setPlain(juce::AudioProcessor& p, const juce::String& id, float plain) {
   r->setValueNotifyingHost(r->convertTo0to1(plain));
 }
 
+// A play head reporting a fixed tempo and beat position, for the transport test.
+class FixedPlayHead : public juce::AudioPlayHead {
+ public:
+  juce::Optional<PositionInfo> getPosition() const override {
+    PositionInfo info;
+    info.setBpm(120.0);
+    info.setPpqPosition(8.0);
+    info.setIsPlaying(true);
+    return info;
+  }
+};
+
 // A silent module that records the note events it is given, for checking what the shell sends.
 class RecorderModule : public lambda::Module {
  public:
@@ -49,6 +61,12 @@ class RecorderModule : public lambda::Module {
   void reset() override {}
   void process(const lambda::ProcessBlock& b) override {
     if (b.modOutputs) b.modOutputs[0] = modValue;
+    if (b.transport.valid && !sawTransport) {
+      sawTransport = true;
+      firstBpm = b.transport.bpm;
+      firstPpq = b.transport.ppqStart;
+      firstPlaying = b.transport.playing;
+    }
     for (int i = 0; i < b.numNotes; ++i) {
       if (!log.empty()) log += ' ';
       log += (b.notes[i].on ? '+' : '-') + std::to_string(static_cast<int>(b.notes[i].note));
@@ -58,6 +76,8 @@ class RecorderModule : public lambda::Module {
   }
   std::string log;
   float modValue = 0.0f;
+  bool sawTransport = false, firstPlaying = false;
+  double firstBpm = 0.0, firstPpq = 0.0;
 
  private:
   lambda::ModuleInfo info_;
@@ -274,6 +294,25 @@ int main() {
     std::printf("-- CC pair: -0.5 -> %d/%d, +0.25 -> %d/%d\n", n2.cc20, n2.cc21, p2.cc20, p2.cc21);
     check(n2.cc20 == 0 && std::abs(n2.cc21 - 64) <= 1, "CC pair: a negative value is sent on the negative CC");
     check(std::abs(p2.cc20 - 32) <= 1 && p2.cc21 == 0, "CC pair: a positive value is sent on the positive CC");
+  }
+
+  // The host's tempo and beat position reach the module.
+  {
+    auto rec = std::make_unique<RecorderModule>();
+    RecorderModule* module = rec.get();
+    lambda::ModuleProcessor proc(std::move(rec));
+    FixedPlayHead playHead;
+    proc.setPlayHead(&playHead);
+    proc.setPlayConfigDetails(0, proc.getTotalNumOutputChannels(), 48000.0, 256);
+    proc.prepareToPlay(48000.0, 256);
+    juce::AudioBuffer<float> buf(proc.getTotalNumOutputChannels(), 256);
+    buf.clear();
+    juce::MidiBuffer midi;
+    proc.processBlock(buf, midi);
+    std::printf("-- transport: bpm %.1f, beat %.4f, playing %d\n", module->firstBpm, module->firstPpq, module->firstPlaying);
+    check(module->sawTransport && module->firstBpm == 120.0 && std::fabs(module->firstPpq - 8.0) < 0.01 &&
+              module->firstPlaying,
+          "host tempo, beat position and play state reach the module");
   }
 
   // Saved state restores parameter values.

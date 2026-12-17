@@ -1,7 +1,8 @@
 # Upstream Tides 2 DSP, compiled as-is from the pinned submodule. Only the
-# signal-generation files are built: no UI, drivers, settings or clock extractor.
+# signal-generation files and the clock (ramp) extractor are built: no UI, drivers or settings.
 add_library(lambda_tides2_dsp STATIC
   ${LAMBDA_UPSTREAM_DIR}/tides2/poly_slope_generator.cc
+  ${LAMBDA_UPSTREAM_DIR}/tides2/ramp/ramp_extractor.cc
   ${LAMBDA_UPSTREAM_DIR}/tides2/resources.cc)
 target_link_libraries(lambda_tides2_dsp PUBLIC lambda_stmlib)
 if(MSVC)

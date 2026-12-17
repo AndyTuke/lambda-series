@@ -12,10 +12,10 @@ ctest --test-dir build -C Release --output-on-failure
 
 | Test | What it proves | Status |
 |---|---|---|
-| `rate_block` (core/test/rate_block_test.cc) | RateBlockAdapter at 44.1/48/88.2/96 kHz: pitch, level (±0.1 dB), note timing, block-size independence (bit-identical audio), filter response, pitch wheel passthrough | Pass 2026-12-17 |
+| `rate_block` (core/test/rate_block_test.cc) | RateBlockAdapter at 44.1/48/88.2/96 kHz: pitch, level (±0.1 dB), note timing, block-size independence (bit-identical audio), filter response, pitch wheel passthrough, host beat position at each native block (any host rate and block size) | Pass 2026-12-17 |
 | `plaits_smoke` (adapters/plaits/test) | Plaits renders finite, audible audio at the right pitch | Pass 2026-12-17 |
-| `tides2_smoke` (adapters/tides2/test) | Tides 2 engine at 62.5 kHz: looping LFO 2 Hz and +12 semitones 4 Hz, audio range 440 Hz, MIDI note tracking, AD envelope triggers and returns to rest, AD silent until triggered | Pass 2026-12-17 |
-| `plugin_shell` (plugin/test/shell_test.cc) | The JUCE shell, driven like a host at 44.1/48/96 kHz: default buses, note plays at 440 Hz, latency reported, state save/restore, every parameter exposed under its stable id, sustain pedal, all-notes-off (via a recording module), pitch wheel, modulation outputs as pitch bend per channel and as CC pairs | Pass 2026-12-17 |
+| `tides2_smoke` (adapters/tides2/test) | Tides 2 engine at 62.5 kHz: looping LFO 2 Hz and +12 semitones 4 Hz, audio range 440 Hz, MIDI note tracking, AD envelope triggers and returns to rest, AD silent until triggered; clocks: host tempo (rate, phase-lock to the beat position, runs while stopped, division change, fallback to Free) and MIDI note-on clock (ratio x1 and x2) | Pass 2026-12-17 |
+| `plugin_shell` (plugin/test/shell_test.cc) | The JUCE shell, driven like a host at 44.1/48/96 kHz: default buses, note plays at 440 Hz, latency reported, state save/restore, every parameter exposed under its stable id, sustain pedal, all-notes-off (via a recording module), pitch wheel, modulation outputs as pitch bend per channel and as CC pairs, host tempo and beat position reach the module | Pass 2026-12-17 |
 
 | pluginval 2.0.0-beta3 on both VST3s, Macro Oscillator and Poly Slope Generator (strictness 5, in-process, GUI tests skipped) | Host-style validation: scan, state, automation, buses, 44.1 to 96 kHz | Pass 2026-12-17 |
 

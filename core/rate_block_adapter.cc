@@ -114,6 +114,14 @@ void RateBlockAdapter::renderNativeBlock(const float* params, float pitchBend) {
   nb.numSamples = nativeBlock_;
   nb.paramValues = params;
   nb.pitchBendSemitones = pitchBend;
+  // Beat position at the start of this native block. Native time n maps to host
+  // time n / nativeRate; the host's own delay compensation lines the output up.
+  nb.transport = blockTransport_;
+  if (blockTransport_.valid && blockTransport_.ppqValid) {
+    const double startSeconds = static_cast<double>(start) / nativeRate_;
+    nb.transport.ppqStart = blockTransport_.ppqStart +
+                            (startSeconds - blockHostStartSeconds_) * blockTransport_.bpm / 60.0;
+  }
   nb.notes = nativeNotes_.data();
   nb.numNotes = static_cast<int>(nativeNotes_.size());
   nb.modOutputs = lastModOut_.empty() ? nullptr : lastModOut_.data();
@@ -126,6 +134,8 @@ void RateBlockAdapter::renderNativeBlock(const float* params, float pitchBend) {
 }
 
 void RateBlockAdapter::process(const ProcessBlock& block) {
+  blockTransport_ = block.transport;
+  blockHostStartSeconds_ = static_cast<double>(hostSamples_) / hostRate_;
   // Queue this block's notes against the native timeline.
   for (int i = 0; i < block.numNotes; ++i) {
     if (pending_.size() >= static_cast<size_t>(kMaxPendingNotes)) break;  // drop, never allocate

@@ -173,6 +173,21 @@ void ModuleProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiB
   block.notes = notes_.data();
   block.numNotes = static_cast<int>(notes_.size());
   block.pitchBendSemitones = pitchBend_;
+
+  // Host tempo and beat position, for modules that sync.
+  if (auto* playHead = getPlayHead()) {
+    if (const auto position = playHead->getPosition()) {
+      if (const auto bpm = position->getBpm()) {
+        block.transport.valid = true;
+        block.transport.bpm = *bpm;
+      }
+      if (const auto ppq = position->getPpqPosition()) {
+        block.transport.ppqValid = true;
+        block.transport.ppqStart = *ppq;
+      }
+      block.transport.playing = position->getIsPlaying();
+    }
+  }
   block.modOutputs = modOut_.empty() ? nullptr : modOut_.data();
   adapter_.process(block);
 

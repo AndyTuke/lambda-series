@@ -64,6 +64,17 @@ struct NoteEvent {
   float velocity = 1.0f;  // 0..1
 };
 
+// What the host says about tempo and position. Modules that sync use it; others ignore it.
+struct Transport {
+  bool valid = false;     // the host gave a tempo
+  bool playing = false;
+  bool ppqValid = false;  // the host gave a beat position
+  double bpm = 120.0;
+  // Position in quarter notes at the first sample of the block. A module that is
+  // handed native blocks (see RateBlockAdapter) gets it at the start of that block.
+  double ppqStart = 0.0;
+};
+
 // One block of work, always at the module's native sample rate.
 struct ProcessBlock {
   const float* const* audioIn = nullptr;
@@ -75,6 +86,7 @@ struct ProcessBlock {
   const float* paramValues = nullptr;
   const NoteEvent* notes = nullptr;
   int numNotes = 0;
+  Transport transport;
   // Pitch wheel in semitones (already scaled by the bend range), held for the block.
   float pitchBendSemitones = 0.0f;
   // One value per ModOutputInfo, written by the module (last value of the block),

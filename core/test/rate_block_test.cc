@@ -45,6 +45,7 @@ class FakeModule : public Module {
   void reset() override { phase_ = 0.0; gate_ = false; wrongBlockSize = false; }
   void process(const ProcessBlock& b) override {
     if (b.numSamples != info_.nativeBlockSize) wrongBlockSize = true;
+    if (b.transport.valid) ppqLog.push_back(b.transport.ppqStart);
     int next = 0;
     for (int i = 0; i < b.numSamples; ++i) {
       while (next < b.numNotes && b.notes[next].sampleOffset <= i) {
@@ -58,6 +59,7 @@ class FakeModule : public Module {
     }
   }
   bool wrongBlockSize = false;
+  std::vector<double> ppqLog;  // beat position at the start of each native block
 
  private:
   ModuleInfo info_;
@@ -69,11 +71,12 @@ struct Result {
   std::vector<float> out;
   int latency = 0;
   bool blockSizeOk = true;
+  std::vector<double> ppqLog;
 };
 
 // Plays one note (on at noteAt host samples) for `seconds`, in host blocks of `blockSize`.
 Result render(double hostRate, int blockSize, float freq, int noteAt, double seconds,
-              float bend = 0.0f) {
+              float bend = 0.0f, bool withTransport = false) {
   FakeModule module;
   module.prepare();
   RateBlockAdapter adapter(module);
@@ -96,12 +99,18 @@ Result render(double hostRate, int blockSize, float freq, int noteAt, double sec
     b.numAudioOut = 1;
     b.numSamples = n;
     b.pitchBendSemitones = bend;
+    if (withTransport) {  // 120 bpm, starting at beat 8, playing
+      b.transport.valid = b.transport.ppqValid = b.transport.playing = true;
+      b.transport.bpm = 120.0;
+      b.transport.ppqStart = 8.0 + (pos / hostRate) * 120.0 / 60.0;
+    }
     b.paramValues = &freq;
     b.notes = hasNote ? &ev : nullptr;
     b.numNotes = hasNote ? 1 : 0;
     adapter.process(b);
   }
   r.blockSizeOk = !module.wrongBlockSize;
+  r.ppqLog = module.ppqLog;
   return r;
 }
 
@@ -185,6 +194,22 @@ int main() {
     const double g = db(amplitude(r, 44100.0) / kAmp);
     std::printf("-- 44100 Hz host, %.0f Hz tone: gain %.2f dB\n", p.hz, g);
     check(g <= p.maxDb && g >= p.minDb, p.what);
+  }
+
+  // The host's beat position reaches the module at the start of each native block,
+  // whatever the host rate or block size: beat = 8 + (native sample / 48000) * 2.
+  for (double rate : {44100.0, 48000.0, 96000.0}) {
+    for (int bs : {37, 441}) {
+      const Result r = render(rate, bs, 1000.0f, 1000, 0.5, 0.0f, true);
+      double worst = 0.0;
+      for (size_t j = 0; j < r.ppqLog.size(); ++j) {
+        const double expected = 8.0 + (static_cast<double>(j) * 12.0 / 48000.0) * 2.0;
+        worst = std::max(worst, std::fabs(r.ppqLog[j] - expected));
+      }
+      char label[160];
+      std::snprintf(label, sizeof label, "%.0f Hz, block %d: beat position follows the host tempo (worst error %.1e beats)", rate, bs, worst);
+      check(r.ppqLog.size() > 100 && worst < 1e-6, label);
+    }
   }
 
   // The pitch wheel reaches the module: +12 semitones doubles the frequency.

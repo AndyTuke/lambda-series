@@ -5,6 +5,8 @@
 // - Resamples: windowed-sinc, band-limited to the lower of the two Nyquists.
 //   When the host rate equals the native rate the audio passes straight through.
 // - Places note events sample-accurately (to the nearest native sample).
+// - Passes the host transport on, with the beat position moved to the start of each
+//   native block (extrapolated from the host block's tempo).
 // - Real-time safe once prepare() has been called: no allocation, locks or I/O.
 //
 // Limits (first version):
@@ -76,6 +78,8 @@ class RateBlockAdapter {
   std::vector<float*> scratchPtrs_;  // numOut_
   std::vector<NoteEvent> nativeNotes_;
   std::vector<PendingNote> pending_;
+  Transport blockTransport_;           // of the host block being processed
+  double blockHostStartSeconds_ = 0.0;  // its start, in host time since reset
   std::vector<float> lastModOut_;
 };
 

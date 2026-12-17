@@ -3,10 +3,13 @@
 #include <algorithm>
 #include <cmath>
 
+#include "lambda/tempo_sync.h"
 #include "stmlib/dsp/dsp.h"
+#include "stmlib/dsp/hysteresis_quantizer.h"
 #include "stmlib/dsp/units.h"
 #include "stmlib/utils/gate_flags.h"
 #include "tides2/poly_slope_generator.h"
+#include "tides2/ramp/ramp_extractor.h"
 
 namespace lambda {
 
@@ -24,6 +27,15 @@ constexpr float kRootHz[3] = {0.125f, 2.0f, 130.81f};
 // Front-panel taper of the Shape knob (tides2/cv_reader.cc): finer control around
 // the middle, where the useful shapes are.
 const float kShapeBreakpoints[] = {0.0f, 0.26f, 0.34f, 0.42f, 0.5f, 0.58f, 0.66f, 0.74f, 1.0f, 1.0f};
+
+// Clock-ratio table used when the clock is a pulse train (tides2/tides.cc): the
+// Frequency knob picks the ratio between the pulses and the cycle.
+const tides::Ratio kRatios[20] = {
+    {0.0625f, 16}, {0.125f, 8},  {0.1666666f, 6}, {0.25f, 4},      {0.3333333f, 3},
+    {0.5f, 2},     {0.6666666f, 3}, {0.75f, 4},   {0.8f, 5},       {1.0f, 1},
+    {1.0f, 1},     {1.25f, 4},   {1.3333333f, 3}, {1.5f, 2},       {2.0f, 1},
+    {3.0f, 1},     {4.0f, 1},    {6.0f, 1},       {8.0f, 1},       {16.0f, 1}};
+constexpr int kNoteClockPulse = 32;  // native samples a note-on clock pulse stays high
 
 // MIDI note that plays at zero transposition when "Track pitch" is on (C3).
 constexpr float kRootNote = 48.0f;
@@ -80,6 +92,8 @@ Tides2Module::Tides2Module() {
   track.defaultValue = 0.0f;
   track.modulatable = false;
   info_.params[kTrackPitch] = track;
+  info_.params[kClock] = choice("clock", "Clock", {"Free", "Host tempo", "MIDI notes"}, 0);
+  info_.params[kDivision] = choice("division", "Division", syncDivisionNames(), 5);
 
   for (int i = 1; i <= kNumOutputs; ++i) {
     info_.audioPorts.push_back({"out" + std::to_string(i), "Out " + std::to_string(i), 1, false, true});
@@ -91,15 +105,23 @@ Tides2Module::~Tides2Module() = default;
 
 void Tides2Module::prepare() {
   generator_ = std::make_unique<tides::PolySlopeGenerator>();
+  extractor_ = std::make_unique<tides::RampExtractor>();
+  ratioQuantizer_ = std::make_unique<stmlib::HysteresisQuantizer2>();
   reset();
 }
 
 void Tides2Module::reset() {
   notes_.reset();
   previousGate_ = stmlib::GATE_FLAG_LOW;
+  previousClock_ = stmlib::GATE_FLAG_LOW;
+  clockPulseLeft_ = 0;
+  previousClockSource_ = -1;
   previousOutputMode_ = -1;
+  freePhase_ = 0.0;
   if (!generator_) return;
   generator_->Init();
+  extractor_->Init(static_cast<float>(kNativeRate), 40.0f / static_cast<float>(kNativeRate));
+  ratioQuantizer_->Init(20, 0.05f, false);
 
   // After Init the AD envelope is mid-cycle and would play once on its own (the
   // hardware does the same at power-up). Run it to its end, then let the engine's
@@ -132,18 +154,32 @@ void Tides2Module::process(const ProcessBlock& block) {
   const float shape = stmlib::Interpolate(kShapeBreakpoints, v[kShape], 8.0f);
   float lastValue[kNumOutputs] = {0, 0, 0, 0};
 
+  const int clockSource = std::clamp(static_cast<int>(std::lround(v[kClock])), 0, 2);
+  const Transport& tr = block.transport;
+  const bool hostSync = clockSource == 1 && tr.valid;
+  const double beatsPerCycle = syncBeats(v[kDivision]);
+  // The extractor starts afresh whenever the note-on clock is switched on.
+  if (clockSource == 2 && previousClockSource_ != 2) extractor_->Reset();
+  previousClockSource_ = clockSource;
+
   int nextNote = 0;
   for (int pos = 0; pos < block.numSamples;) {
     const int n = std::min(kMaxChunk, block.numSamples - pos);
 
-    // Gate flags per sample from the held notes (a held note is the gate input).
+    // Gate flags per sample from the held notes (a held note is the gate input), and
+    // for the note-on clock a short pulse at each note-on.
     stmlib::GateFlags gate[kMaxChunk];
+    stmlib::GateFlags clock[kMaxChunk];
     for (int i = 0; i < n; ++i) {
       while (nextNote < block.numNotes && block.notes[nextNote].sampleOffset <= pos + i) {
+        if (block.notes[nextNote].on) clockPulseLeft_ = kNoteClockPulse;
         notes_.handle(block.notes[nextNote++]);
       }
       gate[i] = stmlib::ExtractGateFlags(previousGate_, notes_.gate());
       previousGate_ = gate[i];
+      clock[i] = stmlib::ExtractGateFlags(previousClock_, clockPulseLeft_ > 0);
+      previousClock_ = clock[i];
+      if (clockPulseLeft_ > 0) --clockPulseLeft_;
     }
 
     // Frequency: the knob in semitones above the range's root, plus the played
@@ -153,12 +189,45 @@ void Tides2Module::process(const ProcessBlock& block) {
       semitones += notes_.note() - kRootNote + block.pitchBendSemitones;
     }
     semitones = std::clamp(semitones, -128.0f, 127.0f);
-    const float frequency =
+    float frequency =
         kRootHz[rangeIndex] / static_cast<float>(kNativeRate) * stmlib::SemitonesToRatio(semitones);
+
+    // An external ramp (0..1 per cycle) replaces the internal one: from the host beat
+    // position, or extracted from the note-on clock.
+    float ramp[kMaxChunk];
+    const float* rampIn = nullptr;
+    const stmlib::GateFlags* gateIn = gate;
+    if (hostSync) {
+      const double perSample = tr.bpm / 60.0 / kNativeRate;  // beats per native sample
+      const bool useHostPosition = tr.playing && tr.ppqValid;
+      for (int i = 0; i < n; ++i) {
+        double cycles;
+        if (useHostPosition) {
+          cycles = (tr.ppqStart + (pos + i) * perSample) / beatsPerCycle;
+        } else {
+          freePhase_ += perSample / beatsPerCycle;  // keep moving while stopped
+          cycles = freePhase_;
+        }
+        ramp[i] = static_cast<float>(cycles - std::floor(cycles));
+      }
+      if (useHostPosition) freePhase_ = ramp[n - 1];  // stopping continues from here
+      frequency = static_cast<float>(perSample / beatsPerCycle);
+      rampIn = ramp;
+    } else if (clockSource == 2) {
+      const tides::Ratio r = ratioQuantizer_->Lookup(kRatios, 0.5f + semitones * 0.0105f);
+      frequency = extractor_->Process(range == tides::RANGE_AUDIO,
+                                      range == tides::RANGE_AUDIO && rampMode == tides::RAMP_MODE_AR,
+                                      r, clock, ramp, static_cast<size_t>(n));
+      rampIn = ramp;
+    }
+    if (rampIn) {
+      static const stmlib::GateFlags kNoGate[kMaxChunk] = {};
+      gateIn = kNoGate;  // the clock drives the cycle; notes do not trigger
+    }
 
     tides::PolySlopeGenerator::OutputSample out[kMaxChunk];
     generator_->Render(rampMode, outputMode, range, frequency, v[kSlope], shape, v[kSmoothness],
-                       v[kShift], gate, nullptr, out, static_cast<size_t>(n));
+                       v[kShift], gateIn, rampIn, out, static_cast<size_t>(n));
 
     // Engine output is in volts (8 V full scale); the plugin output is that over 8.
     for (int c = 0; c < kNumOutputs; ++c) {
