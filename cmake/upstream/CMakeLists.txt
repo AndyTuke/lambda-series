@@ -14,6 +14,12 @@ add_library(lambda_stmlib STATIC
 target_include_directories(lambda_stmlib SYSTEM PUBLIC ${LAMBDA_UPSTREAM_DIR})
 target_compile_definitions(lambda_stmlib PUBLIC TEST)
 
+# Windows only defines M_PI and friends in <cmath> when this is set. Upstream
+# headers use M_PI, so set it here rather than patching them.
+if(WIN32)
+  target_compile_definitions(lambda_stmlib PUBLIC _USE_MATH_DEFINES)
+endif()
+
 # Upstream code is not ours to warn about.
 if(MSVC)
   target_compile_options(lambda_stmlib PRIVATE /w)

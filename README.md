@@ -14,19 +14,19 @@ The DSP in this project is by **Emilie Gillet** and was released as open source 
 |---|---|
 | `third_party/eurorack` | Upstream source, pinned git submodule. Never edited. |
 | `cmake/upstream` | Builds the shared `stmlib` code once. |
-| `core` | The `lambda::Module` interface. No JUCE. |
+| `core` | The `lambda::Module` interface and `RateBlockAdapter` (host rate and block size to native). No JUCE. |
 | `adapters/<module>` | One adapter per module, wrapping the upstream DSP. |
 
-Not built yet: the rate/block adapter and the JUCE plugin shell.
+Not built yet: the JUCE plugin shell.
 
 ## Build and test
 
 ```
 git submodule update --init --depth 1 third_party/eurorack
 git -C third_party/eurorack submodule update --init --depth 1 stmlib
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build
-ctest --test-dir build --output-on-failure
+cmake -S . -B build -T ClangCL     # Windows; elsewhere use -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
 ```
 
 ## Status
@@ -34,6 +34,7 @@ ctest --test-dir build --output-on-failure
 | Module | Adapter | Test |
 |---|---|---|
 | Plaits (working title: Macro Oscillator) | Renders at native 48 kHz, MIDI note and gate in | Pitch and audibility smoke test |
+| (core) rate/block adapter | Any host rate and block size, sample-accurate notes, reports latency | Pitch, level, timing, block-size independence, filter response |
 
 ## Licence
 

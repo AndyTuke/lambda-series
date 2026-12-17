@@ -1,10 +1,14 @@
 # λ-series: working rules
 
+These rules were first written by Claude in the scaffold commit (b0eca00), not chosen by the project owner. On 2026-12-17 the owner was walked through them and agreed to keep them. The licence is still undecided.
+
 Build and test:
 
 ```
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build && ctest --test-dir build --output-on-failure
+cmake -S . -B build -T ClangCL && cmake --build build --config Release && ctest --test-dir build -C Release --output-on-failure
 ```
+
+On Windows the upstream DSP does not compile with MSVC, so build with clang-cl (`-T ClangCL`, from the Visual Studio component "C++ Clang tools for Windows"). On other platforms use `-DCMAKE_BUILD_TYPE=Release` with the default compiler.
 
 ## Rules
 
