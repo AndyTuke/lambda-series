@@ -17,7 +17,7 @@ ctest --test-dir build -C Release --output-on-failure
 | `tides2_smoke` (adapters/tides2/test) | Tides 2 engine at 62.5 kHz: looping LFO 2 Hz and +12 semitones 4 Hz, audio range 440 Hz, MIDI note tracking, AD envelope triggers and returns to rest, AD silent until triggered | Pass 2026-12-17 |
 | `plugin_shell` (plugin/test/shell_test.cc) | The JUCE shell, driven like a host at 44.1/48/96 kHz: default buses, note plays at 440 Hz, latency reported, state save/restore, every parameter exposed under its stable id, sustain pedal, all-notes-off (via a recording module), pitch wheel, modulation outputs as pitch bend per channel and as CC pairs | Pass 2026-12-17 |
 
-| pluginval 2.0.0-beta3 on the VST3 (strictness 5, in-process, GUI tests skipped) | Host-style validation: scan, state, automation, buses, 44.1 to 96 kHz | Pass 2026-12-17 |
+| pluginval 2.0.0-beta3 on both VST3s, Macro Oscillator and Poly Slope Generator (strictness 5, in-process, GUI tests skipped) | Host-style validation: scan, state, automation, buses, 44.1 to 96 kHz | Pass 2026-12-17 |
 
 ## Static checks (`tests/scripts/`, run by the pre-commit hook)
 
