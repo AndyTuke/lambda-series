@@ -39,6 +39,7 @@ ctest --test-dir build -C Release --output-on-failure
 |---|---|---|
 | Plaits (working title: Macro Oscillator) | Renders at native 48 kHz, MIDI note and gate in | Pitch and audibility smoke test |
 | Poly Slope Generator plugin (VST3, CLAP) | Tides 2 engine: 4 outputs as audio and as signed modulation (pitch bend per channel or CC pairs), MIDI gate and pitch | Smoke test of rate, pitch and envelope behaviour |
+| Segment Generator plugin (VST3, CLAP) | Stages engine: 6 envelope / LFO / step channels, each an audio and a signed modulation output; gates from held notes or host tempo | Smoke test of gates, groups and clocking |
 | Macro Oscillator plugin (VST3, CLAP) | Generic JUCE shell: params, MIDI notes, optional Aux output, latency, state | Host-style test at 44.1/48/96 kHz |
 | (core) rate/block adapter | Any host rate and block size, sample-accurate notes, reports latency | Pitch, level, timing, block-size independence, filter response |
 

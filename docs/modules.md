@@ -21,12 +21,12 @@ Each module has a folder under `adapters/` (a README placeholder until it is bui
 |---|---|---|---|---|
 | [`plaits`](../adapters/plaits/README.md) | Macro oscillator | oscillator | digital-MIT | Plugin: Macro Oscillator (working title). |
 | [`tides2`](../adapters/tides2/README.md) | Tidal modulator (2018): 4-channel poly LFO, envelope and oscillator | modulator | digital-MIT | Plugin: Poly Slope Generator (working title). To do: tempo sync / external clock. |
+| [`stages`](../adapters/stages/README.md) | Segment generator: envelopes, LFOs, portamento, sample and hold, chained segments, 6 channels | modulator | digital-MIT | Plugin: Segment Generator (working title). Gate source per channel: none (chains onto the group before), note gate, or host clock. Sequencer mode comes from the upstream grouping rules. To do: more gate options (note retrigger), pitch tracking for Alt. |
 
 ### Next (modulators)
 
 | Upstream | What it is | Type | Origin | Notes |
 |---|---|---|---|---|
-| [`stages`](../adapters/stages/README.md) | Segment generator: envelopes, LFOs, sequencer of segments | modulator | digital-MIT | Chained segments across 6 channels; strong host-modulation candidate. |
 | [`marbles`](../adapters/marbles/README.md) | Random sampler: random voltages and gates with controllable distribution | modulator | digital-MIT | Needs clock input (host tempo) and a randomness model. |
 | [`peaks`](../adapters/peaks/README.md) | Dual trigger converter: envelopes, LFOs, drum sounds, pulse tools | modulator | digital-MIT | Multi-function; each function can be a mode. |
 | [`streams`](../adapters/streams/README.md) | Dual dynamics gate: envelope follower, vactrol-style gate, compressor, filter | modulator/effect | digital-MIT | Needs audio inputs in the rate/block adapter (backlog). |

@@ -68,6 +68,18 @@ lambda_add_module_plugin(lambda_poly_slope
   ADAPTER lambda_tides2
   MIDI_OUT)
 
+# Segment Generator (working title), built on the Stages adapter: six envelope / LFO
+# channels, each with an audio output and a modulation output.
+lambda_add_module_plugin(lambda_segment_generator
+  PRODUCT_NAME "Segment Generator"
+  BUNDLE_ID com.transwarp.lambda.segmentgenerator
+  MANUFACTURER_CODE Twdp PLUGIN_CODE Lsg1
+  CLAP_ID "com.transwarp.lambda.segment-generator"
+  CLAP_FEATURES instrument utility
+  SOURCE src/SegmentGeneratorPlugin.cc
+  ADAPTER lambda_stages
+  MIDI_OUT)
+
 if(LAMBDA_BUILD_TESTS)
   # Headless host-style test of the shell, using the Plaits module.
   add_executable(lambda_shell_test test/shell_test.cc)
