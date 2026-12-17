@@ -1,7 +1,7 @@
 # Module roadmap
 
 Every module in the upstream eurorack repository, with its type, where its code or design comes from and the plan.
-Each module has a folder under `adapters/` (a README placeholder until it is built). New adapters start from [adapters/_template](../adapters/_template/README.md).
+Each module that is built has a product folder `lambda-<module>` (module code, smoke test, plugin entry and README). Modules not built yet have a README placeholder under `planned/`. New products start from [tools/adapter_template](../tools/adapter_template/README.md) with `tools/new_adapter.py`.
 
 **Order (Andy, 2026-12-17):** Plaits, then Tides, then the other modulators (Stages, Marbles, Peaks, Streams, Frames), then the rest.
 
@@ -19,59 +19,59 @@ Each module has a folder under `adapters/` (a README placeholder until it is bui
 
 | Upstream | What it is | Type | Origin | Notes |
 |---|---|---|---|---|
-| [`plaits`](../adapters/plaits/README.md) | Macro oscillator | oscillator | digital-MIT | Plugin: Macro Oscillator (working title). |
-| [`tides2`](../adapters/tides2/README.md) | Tidal modulator (2018): 4-channel poly LFO, envelope and oscillator | modulator | digital-MIT | Plugin: Poly Slope Generator (working title). To do: tempo sync / external clock. |
-| [`stages`](../adapters/stages/README.md) | Segment generator: envelopes, LFOs, portamento, sample and hold, chained segments, 6 channels | modulator | digital-MIT | Plugin: Segment Generator (working title). Gate source per channel: none (chains onto the group before), note gate, or host clock. Sequencer mode comes from the upstream grouping rules. To do: more gate options (note retrigger), pitch tracking for Alt. |
+| [`plaits`](../lambda-plaits/README.md) | Macro oscillator | oscillator | digital-MIT | Plugin: Macro Oscillator (working title). |
+| [`tides2`](../lambda-tides2/README.md) | Tidal modulator (2018): 4-channel poly LFO, envelope and oscillator | modulator | digital-MIT | Plugin: Poly Slope Generator (working title). To do: tempo sync / external clock. |
+| [`stages`](../lambda-stages/README.md) | Segment generator: envelopes, LFOs, portamento, sample and hold, chained segments, 6 channels | modulator | digital-MIT | Plugin: Segment Generator (working title). Gate source per channel: none (chains onto the group before), note gate, or host clock. Sequencer mode comes from the upstream grouping rules. To do: more gate options (note retrigger), pitch tracking for Alt. |
+| [`marbles`](../lambda-marbles/README.md) | Random sampler: random gates (T) and voltages (X, Y) with controllable distribution | modulator | digital-MIT | Plugin: Random Sampler (working title). Clocks: free, host tempo, MIDI note-ons. |
 
 ### Next (modulators)
 
 | Upstream | What it is | Type | Origin | Notes |
 |---|---|---|---|---|
-| [`marbles`](../adapters/marbles/README.md) | Random sampler: random voltages and gates with controllable distribution | modulator | digital-MIT | Needs clock input (host tempo) and a randomness model. |
-| [`peaks`](../adapters/peaks/README.md) | Dual trigger converter: envelopes, LFOs, drum sounds, pulse tools | modulator | digital-MIT | Multi-function; each function can be a mode. |
-| [`streams`](../adapters/streams/README.md) | Dual dynamics gate: envelope follower, vactrol-style gate, compressor, filter | modulator/effect | digital-MIT | Needs audio inputs in the rate/block adapter (backlog). |
-| [`frames`](../adapters/frames/README.md) | Keyframer and mixer: 4-channel modulation mixer driven by a frame position | modulator | digital-MIT | Mostly control logic; good fit for host modulation. |
+| [`peaks`](../planned/peaks/README.md) | Dual trigger converter: envelopes, LFOs, drum sounds, pulse tools | modulator | digital-MIT | Multi-function; each function can be a mode. |
+| [`streams`](../planned/streams/README.md) | Dual dynamics gate: envelope follower, vactrol-style gate, compressor, filter | modulator/effect | digital-MIT | Needs audio inputs in the rate/block adapter (backlog). |
+| [`frames`](../planned/frames/README.md) | Keyframer and mixer: 4-channel modulation mixer driven by a frame position | modulator | digital-MIT | Mostly control logic; good fit for host modulation. |
 
 ### Later
 
 | Upstream | What it is | Type | Origin | Notes |
 |---|---|---|---|---|
-| [`tides`](../adapters/tides/README.md) | Tidal modulator (original 2013): 2 outputs, ramp/LFO | modulator | digital-MIT | Older sibling of tides2; may fold in as a mode of the Poly Slope Generator. |
-| [`braids`](../adapters/braids/README.md) | Macro oscillator (original, 2013) | oscillator | digital-MIT | Superseded by Plaits; still distinct sound. |
-| [`rings`](../adapters/rings/README.md) | Resonator: modal, sympathetic strings, modulated string models | instrument/effect | digital-MIT | Audio input and strum triggers. |
-| [`elements`](../adapters/elements/README.md) | Modal synthesiser: bow, blow and strike exciters into a resonator | instrument | digital-MIT | Large; many parameters. |
-| [`clouds`](../adapters/clouds/README.md) | Texture synthesiser: granular processor | effect | digital-MIT | Needs audio inputs; large buffer memory. |
-| [`beads`](../adapters/beads/README.md) | Texture synthesiser (successor to Clouds) | effect | digital-MIT | Upstream notes the code is provided as is and unverified on hardware. |
-| [`warps`](../adapters/warps/README.md) | Meta-modulator: cross-modulation, vocoder, wavefolder | effect | digital-MIT | Needs two audio inputs (carrier and modulator). |
-| [`yarns`](../adapters/yarns/README.md) | MIDI to CV interface: voices, arpeggiator, clock | MIDI utility | digital-MIT | Hardware-specific; useful parts are the note allocation and arp. |
+| [`tides`](../planned/tides/README.md) | Tidal modulator (original 2013): 2 outputs, ramp/LFO | modulator | digital-MIT | Older sibling of tides2; may fold in as a mode of the Poly Slope Generator. |
+| [`braids`](../planned/braids/README.md) | Macro oscillator (original, 2013) | oscillator | digital-MIT | Superseded by Plaits; still distinct sound. |
+| [`rings`](../planned/rings/README.md) | Resonator: modal, sympathetic strings, modulated string models | instrument/effect | digital-MIT | Audio input and strum triggers. |
+| [`elements`](../planned/elements/README.md) | Modal synthesiser: bow, blow and strike exciters into a resonator | instrument | digital-MIT | Large; many parameters. |
+| [`clouds`](../planned/clouds/README.md) | Texture synthesiser: granular processor | effect | digital-MIT | Needs audio inputs; large buffer memory. |
+| [`beads`](../planned/beads/README.md) | Texture synthesiser (successor to Clouds) | effect | digital-MIT | Upstream notes the code is provided as is and unverified on hardware. |
+| [`warps`](../planned/warps/README.md) | Meta-modulator: cross-modulation, vocoder, wavefolder | effect | digital-MIT | Needs two audio inputs (carrier and modulator). |
+| [`yarns`](../planned/yarns/README.md) | MIDI to CV interface: voices, arpeggiator, clock | MIDI utility | digital-MIT | Hardware-specific; useful parts are the note allocation and arp. |
 
 ### Needs porting
 
 | Upstream | What it is | Type | Origin | Notes |
 |---|---|---|---|---|
-| [`branches`](../adapters/branches/README.md) | Dual Bernoulli gate: probabilistic gate routing | utility | digital-GPL3 | AVR code under GPLv3. Allowed under AGPLv3, but needs porting from avrlib. |
-| [`grids`](../adapters/grids/README.md) | Topographic drum sequencer | sequencer | digital-GPL3 | AVR code under GPLv3. Allowed under AGPLv3, but needs porting from avrlib. |
-| [`edges`](../adapters/edges/README.md) | Quad chiptune digital oscillator | oscillator | digital-GPL3 | AVR code under GPLv3. Allowed under AGPLv3, but needs porting from avrlib. |
+| [`branches`](../planned/branches/README.md) | Dual Bernoulli gate: probabilistic gate routing | utility | digital-GPL3 | AVR code under GPLv3. Allowed under AGPLv3, but needs porting from avrlib. |
+| [`grids`](../planned/grids/README.md) | Topographic drum sequencer | sequencer | digital-GPL3 | AVR code under GPLv3. Allowed under AGPLv3, but needs porting from avrlib. |
+| [`edges`](../planned/edges/README.md) | Quad chiptune digital oscillator | oscillator | digital-GPL3 | AVR code under GPLv3. Allowed under AGPLv3, but needs porting from avrlib. |
 
 ### Idea (circuit model)
 
 | Upstream | What it is | Type | Origin | Notes |
 |---|---|---|---|---|
-| [`ripples`](../adapters/ripples/README.md) | Liquid 2-pole band-pass, 2-pole low-pass and 4-pole low-pass filter | filter | analogue | Circuit model from the schematic. OTA ladder; the most involved analogue model. |
-| [`blades`](../adapters/blades/README.md) | Dual multimode filter | filter | analogue | Circuit model from the schematic. |
-| [`shelves`](../adapters/shelves/README.md) | EQ filter (shelving) | filter | analogue | Circuit model from the schematic. |
-| [`veils`](../adapters/veils/README.md) | Quad VCA | utility | analogue | Simple model: gain with response curve and saturation. |
-| [`blinds`](../adapters/blinds/README.md) | Quad VC-polariser | utility | analogue | Simple model: bipolar gain stage. |
-| [`shades`](../adapters/shades/README.md) | Triple attenuverter | utility | analogue | Trivial model; useful as modulation scaling. |
-| [`kinks`](../adapters/kinks/README.md) | Rectifier, analogue logic, sample and hold, noise | utility | analogue | Several small models in one. |
-| [`links`](../adapters/links/README.md) | Buffer and mixer | utility | analogue | Trivial model. |
+| [`ripples`](../planned/ripples/README.md) | Liquid 2-pole band-pass, 2-pole low-pass and 4-pole low-pass filter | filter | analogue | Circuit model from the schematic. OTA ladder; the most involved analogue model. |
+| [`blades`](../planned/blades/README.md) | Dual multimode filter | filter | analogue | Circuit model from the schematic. |
+| [`shelves`](../planned/shelves/README.md) | EQ filter (shelving) | filter | analogue | Circuit model from the schematic. |
+| [`veils`](../planned/veils/README.md) | Quad VCA | utility | analogue | Simple model: gain with response curve and saturation. |
+| [`blinds`](../planned/blinds/README.md) | Quad VC-polariser | utility | analogue | Simple model: bipolar gain stage. |
+| [`shades`](../planned/shades/README.md) | Triple attenuverter | utility | analogue | Trivial model; useful as modulation scaling. |
+| [`kinks`](../planned/kinks/README.md) | Rectifier, analogue logic, sample and hold, noise | utility | analogue | Several small models in one. |
+| [`links`](../planned/links/README.md) | Buffer and mixer | utility | analogue | Trivial model. |
 
 ### Skipped
 
 | Upstream | What it is | Type | Origin | Notes |
 |---|---|---|---|---|
-| [`ears`](../adapters/ears/README.md) | Contact microphone | hardware | analogue | A hardware transducer: nothing to model in a plugin. |
-| [`volts`](../adapters/volts/README.md) | +5V power module | hardware | analogue | Power supply: nothing to model. |
+| [`ears`](../planned/ears/README.md) | Contact microphone | hardware | analogue | A hardware transducer: nothing to model in a plugin. |
+| [`volts`](../planned/volts/README.md) | +5V power module | hardware | analogue | Power supply: nothing to model. |
 
 ## Analogue modules: circuit models
 

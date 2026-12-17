@@ -28,7 +28,7 @@ if ($scope | Where-Object { $_ -match '\.(h|hpp|cc|cpp|mm)$' }) {
     Run-Check 'check-comment-refs.ps1' @('-Quiet')
     Run-Check 'check-boundaries.ps1' @()
 }
-if ($scope | Where-Object { $_ -match '^plugin[\\/]CMakeLists\.txt$' }) {
+if ($scope | Where-Object { $_ -match '^lambda-[^\\/]+[\\/]CMakeLists\.txt$' }) {
     Run-Check 'check-boundaries.ps1' @()
 }
 if ($scope | Where-Object { $_ -eq 'backlog.md' -or $_ -eq 'backlog-closed.md' }) {

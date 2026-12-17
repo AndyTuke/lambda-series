@@ -15,8 +15,9 @@ The DSP in this project is by **Emilie Gillet** and was released as open source 
 | `third_party/eurorack` | Upstream source, pinned git submodule. Never edited. |
 | `cmake/upstream` | Builds the shared `stmlib` code once. |
 | `core` | The `lambda::Module` interface and `RateBlockAdapter` (host rate and block size to native). No JUCE. |
-| `adapters/<module>` | One adapter per module, wrapping the upstream DSP. |
-| `docs/modules.md` | Roadmap for every upstream module (digital, GPL and analogue), with a placeholder folder each under `adapters/`. New adapters start from `adapters/_template` with `tools/new_adapter.py`. |
+| `lambda-core`, `lambda-shell` | The module interface and rate adapter (no JUCE); the generic JUCE plugin shell. |
+| `lambda-<module>` | One folder per product, as in mu: the adapter around the upstream DSP, its smoke test and its plugin. |
+| `docs/modules.md` | Roadmap for every upstream module (digital, GPL and analogue), with a placeholder each under `planned/`. New products start from `tools/adapter_template` with `tools/new_adapter.py`. |
 | `plugin` | The JUCE shell (generic `ModuleProcessor`) and one plugin target per product: VST3 and CLAP. JUCE lives only here. |
 
 Not built yet: custom editors, and plugins for further modules (see [docs/modules.md](docs/modules.md)). See [backlog.md](backlog.md).

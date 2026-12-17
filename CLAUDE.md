@@ -7,9 +7,12 @@ These rules were first written by Claude in the scaffold commit (b0eca00), not c
 ## Layout
 
 ```
-core/             lambda::Module interface + RateBlockAdapter. No JUCE.
-adapters/<mod>/   One adapter per upstream module, wrapping its DSP. No JUCE.
-plugin/           The JUCE shell (ModuleProcessor) and one plugin target per product. JUCE lives only here.
+lambda-core/      lambda::Module interface + RateBlockAdapter. No JUCE.
+lambda-shell/     The JUCE shell (ModuleProcessor) and the plugin-target function. JUCE lives only here.
+lambda-<module>/  One folder per product, as in mu: the module adapter wrapping the upstream DSP
+                  (No JUCE), its smoke test, plugin.cc and the plugin target. Folders and source
+                  files use the upstream names for now; plugin and bundle names stay original.
+planned/<module>/ README placeholder for each module not built yet.
 third_party/      eurorack (pinned upstream DSP), clap-juce-extensions (pinned). JUCE is NOT vendored.
 tests/scripts/    Static checks (run by the pre-commit hook)
 docs/             workflow-pace.md, design-future.md
@@ -60,8 +63,9 @@ Every commit message has: a subject (with the stage or area), **Issues** (`Close
 - `third_party/eurorack` is a pinned submodule. Never edit it. Fix upstream problems with CMake flags (for example the forced `-include cstdio` for Plaits, `_USE_MATH_DEFINES` on Windows), not patches.
 - Desktop builds of upstream code need the `TEST` define. It is set on `lambda_stmlib` as PUBLIC.
 - **Licence: AGPLv3** (Andy, 2026-12-17: no paid JUCE licence, so JUCE is used under AGPLv3 and the whole project is AGPLv3; see [LICENSE](LICENSE)). Source must be available to anyone who receives a binary. Upstream MIT code is compatible. The GPLv3 modules (Edges, Grids, Branches) are now allowed licence-wise but need porting off `avrlib`; keep their notices. Do not copy or build upstream `test/` folders (not needed). Hardware designs are CC-BY-SA-3.0: credit them and read docs/modules.md before modelling a circuit.
-- `core` and `adapters` stay JUCE-free. JUCE only goes in `plugin/` (enforced by `check-boundaries.ps1`).
-- Never use "Mutable Instruments" or an upstream module name in a product name, plugin ID, bundle ID or marketing. Source file names and credit lines may name the original (enforced for the plugin CMake by `check-boundaries.ps1`).
+- `lambda-core` and the module code in every `lambda-<module>` folder stay JUCE-free. JUCE only goes in `lambda-shell/` and each product's `plugin.cc` (enforced by `check-boundaries.ps1`).
+- Never use "Mutable Instruments" or an upstream module name in a plugin's display name, plugin ID, bundle ID or marketing. Folder names (`lambda-<module>`), source file names and credit lines may name the original; Andy (2026-12-17): "we will go with the MI names until we think of our own", so the working titles stay in the plugins until he picks names (enforced for the plugin CMake by `check-boundaries.ps1`). Anything shipped needs real names first.
+- **Panels.** Each product describes its front panel in `lambda-<module>/<module>_panel.cc` (a `lambda::PanelLayout`: positions in mm from the upstream panel drawing, which `tools/panel_holes.py` reads), and the shell's `PanelEditor` puts every control in the same place as on the hardware. Parameters with no hardware control appear in a strip below. A background panel image (Behringer-clone style) is added later behind the same layout; never copy the upstream artwork.
 - Parameter IDs in `ModuleInfo` are stable once released. Never rename them.
 - Every adapter gets a smoke test that checks the audio is finite and audible and the pitch is right.
 - Process code in `Module::process` and the shell's `processBlock` must be real-time safe: no allocation, locks or I/O. All allocation in `prepare`/`prepareToPlay`.
