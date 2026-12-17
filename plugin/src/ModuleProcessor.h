@@ -8,6 +8,8 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include <array>
+#include <cstdint>
 #include <memory>
 #include <vector>
 
@@ -46,9 +48,13 @@ class ModuleProcessor : public juce::AudioProcessor {
  private:
   static BusesProperties makeBuses(const ModuleInfo& info);
   void sendModOutputs(juce::MidiBuffer& midi);
+  void pushNote(int sampleOffset, bool on, int key, float velocity);
+  void releaseSustained(int sampleOffset);
+  void allNotesOff(int sampleOffset);
 
   static constexpr int kMaxNotesPerBlock = 1024;
   static constexpr int kFirstModCc = 20;
+  static constexpr float kBendRangeSemitones = 2.0f;  // standard pitch wheel range
 
   std::unique_ptr<Module> module_;
   RateBlockAdapter adapter_;
@@ -58,6 +64,12 @@ class ModuleProcessor : public juce::AudioProcessor {
   std::vector<juce::RangedAudioParameter*> params_;
   std::vector<float> paramValues_;
   std::vector<NoteEvent> notes_;
+
+  // Per MIDI key: 0 off, 1 held, 2 released while the sustain pedal is down.
+  // The shell keeps this so modules only ever see plain note on and off events.
+  std::array<std::uint8_t, 128> keyState_{};
+  bool sustainDown_ = false;
+  float pitchBend_ = 0.0f;  // semitones, held across blocks
   std::vector<float> modOut_;
   std::vector<int> lastCc_;
 

@@ -90,6 +90,9 @@ void ModuleProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
   scratch_.setSize(1, std::max(samplesPerBlock, 1));
   scratch_.clear();
   std::fill(lastCc_.begin(), lastCc_.end(), -1);
+  keyState_.fill(0);
+  sustainDown_ = false;
+  pitchBend_ = 0.0f;
 }
 
 void ModuleProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi) {
@@ -106,18 +109,36 @@ void ModuleProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiB
     paramValues_[i] = params_[i]->convertFrom0to1(params_[i]->getValue());
   }
 
-  // MIDI -> note events.
+  // MIDI -> note events. The shell resolves sustain, all-notes-off and the pitch
+  // wheel so modules only see note on, note off and a bend value.
   notes_.clear();
   if (acceptsMidi()) {
     for (const auto meta : midi) {
       const auto msg = meta.getMessage();
-      if (notes_.size() >= static_cast<size_t>(kMaxNotesPerBlock)) break;
+      const int pos = meta.samplePosition;
       if (msg.isNoteOn()) {
-        notes_.push_back({meta.samplePosition, true, static_cast<float>(msg.getNoteNumber()),
-                          msg.getFloatVelocity()});
+        const int key = msg.getNoteNumber();
+        keyState_[static_cast<size_t>(key)] = 1;
+        pushNote(pos, true, key, msg.getFloatVelocity());
       } else if (msg.isNoteOff()) {
-        notes_.push_back({meta.samplePosition, false, static_cast<float>(msg.getNoteNumber()),
-                          msg.getFloatVelocity()});
+        const int key = msg.getNoteNumber();
+        if (keyState_[static_cast<size_t>(key)] == 0) continue;
+        if (sustainDown_) {
+          keyState_[static_cast<size_t>(key)] = 2;
+        } else {
+          keyState_[static_cast<size_t>(key)] = 0;
+          pushNote(pos, false, key, msg.getFloatVelocity());
+        }
+      } else if (msg.isSustainPedalOn()) {
+        sustainDown_ = true;
+      } else if (msg.isSustainPedalOff()) {
+        sustainDown_ = false;
+        releaseSustained(pos);
+      } else if (msg.isAllNotesOff() || msg.isAllSoundOff()) {
+        allNotesOff(pos);
+      } else if (msg.isPitchWheel()) {
+        pitchBend_ = (static_cast<float>(msg.getPitchWheelValue()) - 8192.0f) / 8192.0f *
+                     kBendRangeSemitones;
       }
     }
   }
@@ -144,10 +165,34 @@ void ModuleProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiB
   block.paramValues = paramValues_.data();
   block.notes = notes_.data();
   block.numNotes = static_cast<int>(notes_.size());
+  block.pitchBendSemitones = pitchBend_;
   block.modOutputs = modOut_.empty() ? nullptr : modOut_.data();
   adapter_.process(block);
 
   sendModOutputs(midi);
+}
+
+void ModuleProcessor::pushNote(int sampleOffset, bool on, int key, float velocity) {
+  if (notes_.size() >= static_cast<size_t>(kMaxNotesPerBlock)) return;  // never allocate
+  notes_.push_back({sampleOffset, on, static_cast<float>(key), velocity});
+}
+
+// Sustain pedal up: end every note that was released while it was down.
+void ModuleProcessor::releaseSustained(int sampleOffset) {
+  for (int key = 0; key < 128; ++key) {
+    if (keyState_[static_cast<size_t>(key)] != 2) continue;
+    keyState_[static_cast<size_t>(key)] = 0;
+    pushNote(sampleOffset, false, key, 0.0f);
+  }
+}
+
+// All notes off / all sound off: end every note that is held or sustained.
+void ModuleProcessor::allNotesOff(int sampleOffset) {
+  for (int key = 0; key < 128; ++key) {
+    if (keyState_[static_cast<size_t>(key)] == 0) continue;
+    keyState_[static_cast<size_t>(key)] = 0;
+    pushNote(sampleOffset, false, key, 0.0f);
+  }
 }
 
 void ModuleProcessor::sendModOutputs(juce::MidiBuffer& midi) {

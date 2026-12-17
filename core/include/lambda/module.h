@@ -72,6 +72,8 @@ struct ProcessBlock {
   const float* paramValues = nullptr;
   const NoteEvent* notes = nullptr;
   int numNotes = 0;
+  // Pitch wheel in semitones (already scaled by the bend range), held for the block.
+  float pitchBendSemitones = 0.0f;
   // One value per ModOutputInfo, written by the module (last value of the block).
   float* modOutputs = nullptr;
 };

@@ -143,7 +143,7 @@ void PlaitsModule::process(const ProcessBlock& block) {
     }
 
     plaits::Modulations mod{};
-    mod.note = note_ + kNoteOffset;
+    mod.note = note_ + kNoteOffset + block.pitchBendSemitones;
     mod.trigger = gate_ ? 1.0f : 0.0f;
     mod.trigger_patched = true;  // MIDI gate is the trigger input
     // Everything else is unpatched: knobs only, internal envelopes active.

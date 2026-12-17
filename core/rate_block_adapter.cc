@@ -93,7 +93,7 @@ void RateBlockAdapter::buildKernel() {
   }
 }
 
-void RateBlockAdapter::renderNativeBlock(const float* params) {
+void RateBlockAdapter::renderNativeBlock(const float* params, float pitchBend) {
   const int64_t start = produced_;
   const int64_t end = start + nativeBlock_;
 
@@ -113,6 +113,7 @@ void RateBlockAdapter::renderNativeBlock(const float* params) {
   nb.numAudioOut = numOut_;
   nb.numSamples = nativeBlock_;
   nb.paramValues = params;
+  nb.pitchBendSemitones = pitchBend;
   nb.notes = nativeNotes_.data();
   nb.numNotes = static_cast<int>(nativeNotes_.size());
   nb.modOutputs = lastModOut_.empty() ? nullptr : lastModOut_.data();
@@ -138,7 +139,7 @@ void RateBlockAdapter::process(const ProcessBlock& block) {
   for (int n = 0; n < block.numSamples; ++n) {
     const int64_t base = static_cast<int64_t>(std::floor(position_));
     const int64_t lastNeeded = bypass_ ? base : base + halfWidth_;
-    while (produced_ <= lastNeeded) renderNativeBlock(block.paramValues);
+    while (produced_ <= lastNeeded) renderNativeBlock(block.paramValues, block.pitchBendSemitones);
 
     if (bypass_) {
       for (int c = 0; c < channels; ++c) block.audioOut[c][n] = ringAt(c, base);

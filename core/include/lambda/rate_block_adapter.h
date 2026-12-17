@@ -9,7 +9,7 @@
 //
 // Limits (first version):
 // - Audio inputs are not supported yet. They arrive with the first effect module.
-// - Parameter values are taken once per host block and held for that block.
+// - Parameter values and the pitch wheel are taken once per host block and held for it.
 // - Notes must be sorted by sampleOffset within a host block.
 #pragma once
 
@@ -48,7 +48,7 @@ class RateBlockAdapter {
   static constexpr int kMaxPendingNotes = 1024;
 
   void buildKernel();
-  void renderNativeBlock(const float* params);
+  void renderNativeBlock(const float* params, float pitchBend);
   float& ringAt(int channel, int64_t index) {
     return ring_[channel * kRingSize + static_cast<int>(index & (kRingSize - 1))];
   }

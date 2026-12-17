@@ -53,7 +53,8 @@ class FakeModule : public Module {
         ++next;
       }
       b.audioOut[0][i] = gate_ ? kAmp * static_cast<float>(std::sin(phase_)) : 0.0f;
-      phase_ += 2.0 * kPi * b.paramValues[0] / info_.nativeSampleRate;
+      const double bend = std::pow(2.0, b.pitchBendSemitones / 12.0);
+      phase_ += 2.0 * kPi * b.paramValues[0] * bend / info_.nativeSampleRate;
     }
   }
   bool wrongBlockSize = false;
@@ -71,7 +72,8 @@ struct Result {
 };
 
 // Plays one note (on at noteAt host samples) for `seconds`, in host blocks of `blockSize`.
-Result render(double hostRate, int blockSize, float freq, int noteAt, double seconds) {
+Result render(double hostRate, int blockSize, float freq, int noteAt, double seconds,
+              float bend = 0.0f) {
   FakeModule module;
   module.prepare();
   RateBlockAdapter adapter(module);
@@ -93,6 +95,7 @@ Result render(double hostRate, int blockSize, float freq, int noteAt, double sec
     b.audioOut = outs;
     b.numAudioOut = 1;
     b.numSamples = n;
+    b.pitchBendSemitones = bend;
     b.paramValues = &freq;
     b.notes = hasNote ? &ev : nullptr;
     b.numNotes = hasNote ? 1 : 0;
@@ -182,6 +185,17 @@ int main() {
     const double g = db(amplitude(r, 44100.0) / kAmp);
     std::printf("-- 44100 Hz host, %.0f Hz tone: gain %.2f dB\n", p.hz, g);
     check(g <= p.maxDb && g >= p.minDb, p.what);
+  }
+
+  // The pitch wheel reaches the module: +12 semitones doubles the frequency.
+  {
+    const Result r = render(44100.0, 64, 1000.0f, 1000, 1.0, 12.0f);
+    const int a = static_cast<int>(44100 * 0.3), z = static_cast<int>(44100 * 0.9);
+    int crossings = 0;
+    for (int i = a + 1; i < z; ++i) crossings += (r.out[i - 1] < 0.0f) != (r.out[i] < 0.0f);
+    const double freq = crossings / 2.0 / ((z - a) / 44100.0);
+    std::printf("-- pitch bend +12 semitones: %.1f Hz\n", freq);
+    check(std::fabs(freq - 2000.0) < 10.0, "pitch bend of +12 semitones doubles the frequency");
   }
 
   return failures == 0 ? 0 : 1;

@@ -43,7 +43,7 @@ Keep working through the Open list without asking until a build is worth it or A
 
 ## The backlog
 
-[backlog.md](backlog.md) (Open and On Hold) and [backlog-closed.md](backlog-closed.md) (Closed). **The `backlog-steward` agent (Bob, [.claude/agents/backlog-steward (Bob).md](.claude/agents/backlog-steward%20%28Bob%29.md)) is the only writer of both** (except the one-time seed at creation); nothing else edits them directly. Statuses are only `🔴 Open`, `🟡 On Hold`, `✅ Closed`. Open is in recommended development order; On Hold and Closed are highest number first. Review findings go on the item's row, not new rows. Structure is enforced by `pwsh tests/scripts/check-backlog.ps1` (use `-FixTally` instead of hand-editing the tally). `git pull --rebase` before any backlog edit.
+[backlog.md](backlog.md) (Open and On Hold) and [backlog-closed.md](backlog-closed.md) (Closed). **The `backlog-steward` agent (Bob, [.claude/agents/backlog-steward (Bob).md](.claude/agents/backlog-steward%20%28Bob%29.md)) is the only writer of both** (except the one-time seed at creation, and any session started before the agent is loaded, where Claude edits the files by the same rules and runs the check; the mu `backlog-steward` must never be called from here); nothing else edits them directly. Statuses are only `🔴 Open`, `🟡 On Hold`, `✅ Closed`. Open is in recommended development order; On Hold and Closed are highest number first. Review findings go on the item's row, not new rows. Structure is enforced by `pwsh tests/scripts/check-backlog.ps1` (use `-FixTally` instead of hand-editing the tally). `git pull --rebase` before any backlog edit.
 
 New feature ideas live in [docs/design-future.md](docs/design-future.md). Ask Andy before implementing any of them.
 

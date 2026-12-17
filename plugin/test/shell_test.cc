@@ -5,6 +5,8 @@
 #include <cmath>
 #include <cstdio>
 #include <memory>
+#include <string>
+#include <vector>
 
 #include "../../adapters/plaits/plaits_module.h"
 #include "ModuleProcessor.h"
@@ -32,8 +34,83 @@ void setPlain(juce::AudioProcessor& p, const juce::String& id, float plain) {
   r->setValueNotifyingHost(r->convertTo0to1(plain));
 }
 
+// A silent module that records the note events it is given, for checking what the shell sends.
+class RecorderModule : public lambda::Module {
+ public:
+  RecorderModule() {
+    info_.id = "recorder";
+    info_.name = "Recorder";
+    info_.acceptsNotes = true;
+    info_.audioPorts.push_back({"main", "Main", 1, false});
+  }
+  const lambda::ModuleInfo& info() const override { return info_; }
+  void prepare() override {}
+  void reset() override {}
+  void process(const lambda::ProcessBlock& b) override {
+    for (int i = 0; i < b.numNotes; ++i) {
+      if (!log.empty()) log += ' ';
+      log += (b.notes[i].on ? '+' : '-') + std::to_string(static_cast<int>(b.notes[i].note));
+    }
+    for (int c = 0; c < b.numAudioOut; ++c)
+      for (int i = 0; i < b.numSamples; ++i) b.audioOut[c][i] = 0.0f;
+  }
+  std::string log;
+
+ private:
+  lambda::ModuleInfo info_;
+};
+
 std::unique_ptr<lambda::ModuleProcessor> makeProcessor() {
   return std::make_unique<lambda::ModuleProcessor>(std::make_unique<lambda::PlaitsModule>());
+}
+
+struct TimedMidi {
+  double seconds;
+  juce::MidiMessage msg;
+};
+
+// Renders mono audio for `seconds` with the FM sine setup, feeding MIDI at the given times.
+std::vector<float> renderMidi(double rate, double seconds, const std::vector<TimedMidi>& events,
+                              float decay) {
+  auto proc = makeProcessor();
+  const int block = 256;
+  proc->setPlayConfigDetails(0, proc->getTotalNumOutputChannels(), rate, block);
+  proc->prepareToPlay(rate, block);
+  setPlain(*proc, "engine", 10.0f);
+  setPlain(*proc, "timbre", 0.0f);
+  setPlain(*proc, "morph", 0.0f);
+  setPlain(*proc, "decay", decay);
+
+  const int total = static_cast<int>(rate * seconds);
+  std::vector<float> out(static_cast<size_t>(total), 0.0f);
+  for (int pos = 0; pos < total; pos += block) {
+    const int n = std::min(block, total - pos);
+    juce::AudioBuffer<float> buf(proc->getTotalNumOutputChannels(), n);
+    buf.clear();
+    juce::MidiBuffer midi;
+    for (const auto& e : events) {
+      const int at = static_cast<int>(e.seconds * rate);
+      if (at >= pos && at < pos + n) midi.addEvent(e.msg, at - pos);
+    }
+    proc->processBlock(buf, midi);
+    for (int i = 0; i < n; ++i) out[static_cast<size_t>(pos + i)] = buf.getSample(0, i);
+  }
+  return out;
+}
+
+double rms(const std::vector<float>& x, double rate, double from, double to) {
+  const int a = static_cast<int>(rate * from), z = static_cast<int>(rate * to);
+  double sum = 0.0;
+  for (int i = a; i < z; ++i) sum += static_cast<double>(x[static_cast<size_t>(i)]) * x[static_cast<size_t>(i)];
+  return std::sqrt(sum / (z - a));
+}
+
+double zeroCrossFreq(const std::vector<float>& x, double rate, double from, double to) {
+  const int a = static_cast<int>(rate * from), z = static_cast<int>(rate * to);
+  int crossings = 0;
+  for (int i = a + 1; i < z; ++i)
+    crossings += (x[static_cast<size_t>(i - 1)] < 0.0f) != (x[static_cast<size_t>(i)] < 0.0f);
+  return crossings / 2.0 / ((z - a) / rate);
 }
 
 }  // namespace
@@ -98,6 +175,59 @@ int main() {
     check(std::fabs(freq - 440.0) < 440.0 * 0.03, label);
     std::snprintf(label, sizeof label, "%.0f Hz: latency reported to the host", rate);
     check(proc->getLatencySamples() > 0 && proc->getLatencySamples() < 100, label);
+  }
+
+  // Sustain pedal and all-notes-off, resolved by the shell. Plaits ignores note-off
+  // (it is trigger-based), so a recording module shows what the shell actually sends.
+  {
+    using juce::MidiMessage;
+    const auto on = MidiMessage::noteOn(1, 60, 1.0f);
+    const auto off = MidiMessage::noteOff(1, 60);
+    const auto pedalDown = MidiMessage::controllerEvent(1, 64, 127);
+    const auto pedalUp = MidiMessage::controllerEvent(1, 64, 0);
+
+    // What the module saw, as a string like "+60 -60" (+ note on, - note off).
+    auto run = [](const std::vector<TimedMidi>& events) {
+      auto rec = std::make_unique<RecorderModule>();
+      RecorderModule* module = rec.get();
+      lambda::ModuleProcessor proc(std::move(rec));
+      const double rate = 48000.0;
+      const int block = 256;
+      proc.setPlayConfigDetails(0, proc.getTotalNumOutputChannels(), rate, block);
+      proc.prepareToPlay(rate, block);
+      const int total = static_cast<int>(rate * 1.0);
+      for (int pos = 0; pos < total; pos += block) {
+        juce::AudioBuffer<float> buf(proc.getTotalNumOutputChannels(), block);
+        buf.clear();
+        juce::MidiBuffer midi;
+        for (const auto& e : events) {
+          const int at = static_cast<int>(e.seconds * rate);
+          if (at >= pos && at < pos + block) midi.addEvent(e.msg, at - pos);
+        }
+        proc.processBlock(buf, midi);
+      }
+      return module->log;
+    };
+
+    check(run({{0.1, on}, {0.2, off}}) == "+60 -60", "note on then note off reach the module");
+    check(run({{0.0, pedalDown}, {0.1, on}, {0.2, off}}) == "+60",
+          "sustain pedal holds a released note (no note-off yet)");
+    check(run({{0.0, pedalDown}, {0.1, on}, {0.2, off}, {0.4, pedalUp}}) == "+60 -60",
+          "releasing the pedal sends the held note-off");
+    check(run({{0.1, on}, {0.3, MidiMessage::allNotesOff(1)}}) == "+60 -60",
+          "all-notes-off ends a held note");
+    check(run({{0.0, pedalDown}, {0.1, on}, {0.2, off}, {0.3, MidiMessage::allNotesOff(1)}}) ==
+              "+60 -60",
+          "all-notes-off ends a sustained note");
+    check(run({{0.1, on}, {0.2, off}, {0.3, off}}) == "+60 -60",
+          "a repeated note-off is ignored");
+
+    // Pitch wheel at maximum (+2 semitones) raises 440 Hz to about 494 Hz.
+    const auto bent = renderMidi(48000.0, 0.6,
+        {{0.0, MidiMessage::noteOn(1, 69, 1.0f)}, {0.0, MidiMessage::pitchWheel(1, 16383)}}, 1.0f);
+    const double f = zeroCrossFreq(bent, 48000.0, 0.1, 0.5);
+    std::printf("-- pitch wheel up: %.1f Hz (expected 493.9)\n", f);
+    check(std::fabs(f - 493.9) < 493.9 * 0.03, "pitch wheel bends the note by up to 2 semitones");
   }
 
   // Saved state restores parameter values.
