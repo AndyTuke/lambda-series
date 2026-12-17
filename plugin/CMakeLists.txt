@@ -80,6 +80,17 @@ lambda_add_module_plugin(lambda_segment_generator
   ADAPTER lambda_stages
   MIDI_OUT)
 
+# Random Sampler (working title), built on the Marbles adapter: random gates and voltages.
+lambda_add_module_plugin(lambda_random_sampler
+  PRODUCT_NAME "Random Sampler"
+  BUNDLE_ID com.transwarp.lambda.randomsampler
+  MANUFACTURER_CODE Twdp PLUGIN_CODE Lrs1
+  CLAP_ID "com.transwarp.lambda.random-sampler"
+  CLAP_FEATURES instrument utility
+  SOURCE src/RandomSamplerPlugin.cc
+  ADAPTER lambda_marbles
+  MIDI_OUT)
+
 if(LAMBDA_BUILD_TESTS)
   # Headless host-style test of the shell, using the Plaits module.
   add_executable(lambda_shell_test test/shell_test.cc)

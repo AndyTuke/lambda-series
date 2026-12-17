@@ -32,6 +32,7 @@ add_subdirectory(core)
 add_subdirectory(adapters/plaits)
 add_subdirectory(adapters/tides2)
 add_subdirectory(adapters/stages)
+add_subdirectory(adapters/marbles)
 
 if(LAMBDA_BUILD_PLUGINS)
   if(EXISTS "${LAMBDA_JUCE_DIR}/CMakeLists.txt")
