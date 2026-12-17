@@ -1,6 +1,6 @@
 # Issues
 
-**Tally (updated 2026-12-17): Open 9 · On Hold 1 · Closed 2 · Total 12**
+**Tally (updated 2026-12-17): Open 8 · On Hold 1 · Closed 3 · Total 12**
 
 **Status key:** ✅ Closed | 🔴 Open | 🟡 On Hold (deferred, blocked, or pending external action)
 
@@ -12,7 +12,6 @@ Test pass/fail tracking lives in [tests.md](tests.md), not this backlog. Use thi
 
 | # | Description | Status | Closed Build |
 |---|---|---|---|
-| 11 | **[plugin/validation] Run pluginval on the VST3 and fix what it finds.** P2 · logged by Claude 2026-12-17 · A DAW-free check of the plugin against the standard open-source validator (pluginval, strictness 5): scan, state recall, parameter and bus handling, automation, repeated prepare. The validator is downloaded to the session scratch folder but was not run (blocked in this session). Not run. · Needs: Andy to allow the run, or run it himself. | 🔴 Open | — |
 | 1 | **[plugin/hosts] Check Macro Oscillator in real DAWs.** P1 · logged by Claude 2026-12-17 · The VST3, CLAP and Standalone build and the host-style test passes, but nothing has been loaded in a real host. Check Bitwig, Reaper and one more: loads, notes play, all knobs respond, latency is compensated, project reload restores the sound. Not run. · Needs: Andy at the PC (manual smoke plan in tests.md). | 🔴 Open | — |
 | 2 | **[licence] Decide the JUCE licence route and the licence for our own code.** P1 · logged by Claude 2026-12-17 · JUCE is AGPLv3 or a paid commercial licence. Selling closed-source plugins needs the commercial licence (or releasing our source under AGPL). The mu family already uses JUCE, so Andy may already hold a licence that covers this. Our own code's licence is also undecided. Gates any public release. · Needs: Andy. | 🔴 Open | — |
 | 4 | **[plugin/mod-out] Higher-resolution modulation output than 7-bit CC.** P2 · logged by Claude 2026-12-17 · Modulation outputs are sent as 7-bit CC (CC 20 up, change-only), which is coarse in Bitwig. Test what Bitwig accepts as a modulation source: a 14-bit CC pair or pitch bend. Plaits has no modulation outputs, so this needs a module that does (envelope or LFO type) to test. Transport is isolated in ModuleProcessor::sendModOutputs. · Needs: a module with mod outputs, Andy at Bitwig. | 🔴 Open | — |
