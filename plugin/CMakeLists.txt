@@ -22,7 +22,7 @@ juce_add_plugin(lambda_macro_osc
   BUNDLE_ID com.transwarp.lambda.macroosc
   PLUGIN_MANUFACTURER_CODE Twdp
   PLUGIN_CODE Lmo1
-  FORMATS VST3 Standalone
+  FORMATS VST3
   IS_SYNTH TRUE
   NEEDS_MIDI_INPUT TRUE
   NEEDS_MIDI_OUTPUT FALSE

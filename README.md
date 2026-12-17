@@ -16,7 +16,7 @@ The DSP in this project is by **Emilie Gillet** and was released as open source 
 | `cmake/upstream` | Builds the shared `stmlib` code once. |
 | `core` | The `lambda::Module` interface and `RateBlockAdapter` (host rate and block size to native). No JUCE. |
 | `adapters/<module>` | One adapter per module, wrapping the upstream DSP. |
-| `plugin` | The JUCE shell (generic `ModuleProcessor`) and one plugin target per product: VST3, CLAP and Standalone. JUCE lives only here. |
+| `plugin` | The JUCE shell (generic `ModuleProcessor`) and one plugin target per product: VST3 and CLAP. JUCE lives only here. |
 
 Not built yet: custom editors, and plugins for further modules. See [backlog.md](backlog.md).
 
@@ -37,7 +37,7 @@ ctest --test-dir build -C Release --output-on-failure
 | Module | Adapter | Test |
 |---|---|---|
 | Plaits (working title: Macro Oscillator) | Renders at native 48 kHz, MIDI note and gate in | Pitch and audibility smoke test |
-| Macro Oscillator plugin (VST3, CLAP, Standalone) | Generic JUCE shell: params, MIDI notes, optional Aux output, latency, state | Host-style test at 44.1/48/96 kHz |
+| Macro Oscillator plugin (VST3, CLAP) | Generic JUCE shell: params, MIDI notes, optional Aux output, latency, state | Host-style test at 44.1/48/96 kHz |
 | (core) rate/block adapter | Any host rate and block size, sample-accurate notes, reports latency | Pitch, level, timing, block-size independence, filter response |
 
 ## Licence

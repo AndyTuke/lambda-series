@@ -15,7 +15,7 @@ Stage and commit the current changes with a properly-formatted λ-series commit 
 End with the attribution line the session provides.
 
 ```
-Plugin shell: VST3, CLAP and Standalone for the Plaits module
+Plugin shell: VST3 and CLAP for the Plaits module
 
 Closes #1: generic JUCE shell builds and passes the host-style test
 Refs #2: still needs a real-DAW check

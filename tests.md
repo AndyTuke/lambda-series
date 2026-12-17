@@ -33,4 +33,3 @@ ctest --test-dir build -C Release --output-on-failure
 - [ ] Notes play, all knobs respond, engine choice changes the sound
 - [ ] Host reports the plugin latency and compensates
 - [ ] Project save and reload restores the sound
-- [ ] Standalone app opens and plays from a MIDI keyboard
