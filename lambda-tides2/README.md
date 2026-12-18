@@ -11,6 +11,7 @@ The Bitwig modulator port of Tides 2 (Mutable Instruments, MIT, Emilie Gillet). 
 **Status**
 - Tables: done (14,870 values, exact).
 - Ramp generator: ported; matches upstream exactly in all 48 cases (3 ramp modes x 4 output modes x free or clocked x Low and Medium), with precise maths and with MSVC fast-math; the Nitro copy compiles. Bitwig's own fast-math may round differently; that shows only in Bitwig.
-- Next: ramp shaper, then the slope generator (PolySlopeGenerator).
+- Ramp shaper and waveshaper: ported; match upstream exactly (all 3 ramp modes, all 12 wavetable rows, moving phase shift and pulse width), precise and fast-math; the Nitro copy compiles with the tables and the ramp generator. The upstream quirk where an input of exactly 1.0 reads table entry 0 is essential: removing it leaves AD and AR slopes stuck at full level (the check shows a difference of 1).
+- Next: the slope generator (PolySlopeGenerator), which combines these per output mode.
 
 Nitro literals: plain decimals only (no exponent), so the generator prints nine significant digits.

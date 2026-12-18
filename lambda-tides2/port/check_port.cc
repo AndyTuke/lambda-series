@@ -8,8 +8,10 @@
 
 #include "stmlib/utils/gate_flags.h"
 #include "tides2/ramp_generator.h"
+#include "tides2/ramp_shaper.h"
 
 #include "ramp_generator.h"
+#include "ramp_shaper.h"
 
 using namespace stmlib;
 
@@ -60,9 +62,7 @@ void StepUpstream(int ramp_mode, int output, bool use_ramp, float f0, const floa
 const char* kRampName[] = { "ad", "loop", "ar" };
 const char* kOutputName[] = { "gates", "amplitude", "slopephase", "frequency" };
 
-}  // namespace
-
-int main() {
+double CheckRampGenerator() {
   const float roots[2] = { 0.125f / kSampleRate, 2.0f / kSampleRate };  // Low, Medium
   const size_t total = static_cast<size_t>(kSampleRate * 6.0f);
   double worst_case = 0.0;
@@ -119,5 +119,77 @@ int main() {
     }
   }
   std::printf("ramp generator: %d cases, worst difference %.3g\n", cases, worst_case);
+  return worst_case;
+}
+
+// The ramp shaper and waveshaper, fed by an upstream ramp generator so that the phases include
+// the exact 0.5 and 1.0 the AR comparisons depend on.
+tides::RampShaper up_shaper[4];
+tides::RampWaveshaper up_waveshaper[4];
+
+template<tides::RampMode R>
+void ShapeUpstream(int i, float phase, float shift, float frequency, float pw, int row,
+                   float fractional, float* slope, float* eoa, float* eor, float* shaped) {
+  *slope = up_shaper[i].Slope<R, tides::RANGE_CONTROL>(phase, shift, frequency, pw);
+  *eoa = up_shaper[i].EOA<R, tides::RANGE_CONTROL>(phase, frequency, pw);
+  *eor = up_shaper[i].EOR<R, tides::RANGE_CONTROL>(phase, frequency, pw);
+  *shaped = up_waveshaper[i].Shape<R>(*slope, &tides::lut_wavetable[row * 1025], fractional);
+}
+
+double CheckRampShaper() {
+  const size_t total = static_cast<size_t>(kSampleRate * 6.0f);
+  double worst_case = 0.0;
+  for (int ramp_mode = 0; ramp_mode < 3; ++ramp_mode) {
+    for (int output = 2; output < 4; ++output) {  // the modes that drive all four channels
+      upstream.Init();
+      for (int i = 0; i < 4; ++i) { up_shaper[i].Init(); up_waveshaper[i].Init(); }
+      ebb::rs_init();
+      double worst = 0.0;
+      GateFlags gate = GATE_FLAG_LOW;
+      for (size_t t = 0; t < total; ++t) {
+        const float f0 = (8.0f + 6.0f * std::sin(0.00002f * float(t))) / kSampleRate;
+        float pw[4];
+        for (int i = 0; i < 4; ++i) {
+          pw[i] = 0.5f + 0.49f * std::sin(0.00013f * float(t) * float(i + 1));
+        }
+        gate = ExtractGateFlags(gate, (t % 31250) < 12500);
+        upstream.set_next_ratio(kRatioSets[(t / 46875) % 4]);
+        StepUpstream(ramp_mode, output, false, f0, pw, gate, 0.0f);
+        // Shape sweeps every row of the wavetable; the phase shift moves and sits at zero.
+        const float shape = 5.4999f + 5.4999f * std::sin(0.00005f * float(t));
+        const int row = static_cast<int>(shape);
+        const float fractional = shape - float(row);
+        for (int i = 0; i < 4; ++i) {
+          const float shift = (t / 20000) % 3 == 0 ? 0.0f : 0.3f * std::sin(0.0003f * float(t) + i);
+          const float phase = upstream.phase(i);
+          const float frequency = upstream.frequency(i);
+          float a[4];
+          switch (ramp_mode) {
+            case 0: ShapeUpstream<tides::RAMP_MODE_AD>(i, phase, shift, frequency, pw[i], row, fractional, &a[0], &a[1], &a[2], &a[3]); break;
+            case 1: ShapeUpstream<tides::RAMP_MODE_LOOPING>(i, phase, shift, frequency, pw[i], row, fractional, &a[0], &a[1], &a[2], &a[3]); break;
+            default: ShapeUpstream<tides::RAMP_MODE_AR>(i, phase, shift, frequency, pw[i], row, fractional, &a[0], &a[1], &a[2], &a[3]); break;
+          }
+          float b[4];
+          b[0] = ebb::rs_slope(i, ramp_mode, phase, shift, frequency, pw[i]);
+          b[1] = ebb::rs_eoa(ramp_mode, phase, pw[i]);
+          b[2] = ebb::rs_eor(ramp_mode, phase, frequency);
+          b[3] = ebb::ws_shape(i, ramp_mode, b[0], row, fractional);
+          for (int k = 0; k < 4; ++k) worst = std::fmax(worst, std::fabs(a[k] - b[k]));
+        }
+      }
+      std::printf("%-5s %-11s shaper max diff %.3g\n", kRampName[ramp_mode], kOutputName[output], worst);
+      worst_case = std::fmax(worst_case, worst);
+    }
+  }
+  std::printf("ramp shaper: 6 cases, worst difference %.3g\n", worst_case);
+  return worst_case;
+}
+
+}  // namespace
+
+int main() {
+  const double a = CheckRampGenerator();
+  const double b = CheckRampShaper();
+  std::printf("ALL: worst difference %.3g\n", std::fmax(a, b));
   return 0;
 }

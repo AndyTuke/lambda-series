@@ -1,0 +1,115 @@
+    // Ramp shaper and waveshaper: port of tides2/ramp_shaper.h (Tides 2, Emilie Gillet, MIT).
+    // Line-for-line copy of port/ramp_shaper.h, which is checked against the upstream code.
+    // Control range only: the band-limited slope and pulse belong to the audio range.
+    // Needs lut_wavetable (tables.nitrofrag).
+
+    // Ramp shaper state, per channel.
+    f32[4] rs_previous_phase_shift;
+
+    // Waveshaper state, per channel (only AR mode uses it).
+    f32[4] ws_previous_input;
+    f32[4] ws_previous_output;
+    f32[4] ws_breakpoint;
+
+    void rs_init()
+    {
+        for (i32 i = 0; i < 4; ++i)
+        {
+            rs_previous_phase_shift[i] = 0.0;
+            ws_previous_input[i] = 0.0;
+            ws_previous_output[i] = 0.0;
+            ws_breakpoint[i] = 0.0;
+        }
+    }
+
+    // A ramp that rises to 0.5 at pw and falls back from there, optionally shifted in phase.
+    f32 rs_skewed_ramp(i32 channel, f32 phase_in, f32 phase_shift, f32 frequency_in, f32 pw_in)
+    {
+        f32 phase = phase_in;
+        f32 frequency = frequency_in;
+        f32 pw = pw_in;
+        if (phase_shift != 0.0)
+        {
+            phase = phase + phase_shift;
+            frequency = frequency + phase_shift - rs_previous_phase_shift[channel];
+            rs_previous_phase_shift[channel] = phase_shift;
+            if (phase >= 1.0) { phase = phase - 1.0; }
+            else if (phase < 0.0) { phase = phase + 1.0; }
+        }
+        // Keep the pulse width away from the ends, by twice the frequency.
+        f32 low = fabs(frequency) * 2.0;
+        f32 high = 1.0 - 2.0 * fabs(frequency);
+        if (pw < low) { pw = low; }
+        else if (pw > high) { pw = high; }
+        f32 slope_up = 0.5 / pw;
+        f32 slope_down = 0.5 / (1.0 - pw);
+        if (phase < pw) { return phase * slope_up; }
+        return (phase - pw) * slope_down + 0.5;
+    }
+
+    // The slope for one channel: AD skews the ramp, AR passes the phase, looping skews and shifts.
+    f32 rs_slope(i32 channel, i32 ramp_mode, f32 phase, f32 phase_shift, f32 frequency, f32 pw)
+    {
+        if (ramp_mode == 0) { return rs_skewed_ramp(channel, phase, 0.0, frequency, pw); }
+        if (ramp_mode == 2) { return phase; }
+        return rs_skewed_ramp(channel, phase, phase_shift, frequency, pw);
+    }
+
+    // End of attack: high once the phase passes the pulse width (the half way point in AR).
+    f32 rs_eoa(i32 ramp_mode, f32 phase, f32 pw)
+    {
+        if (ramp_mode == 2)
+        {
+            if (phase >= 0.5) { return 1.0; }
+            return 0.0;
+        }
+        if (phase >= pw) { return 1.0; }
+        return 0.0;
+    }
+
+    // End of release: a short pulse at the start of each loop, or high once the slope has ended.
+    f32 rs_eor(i32 ramp_mode, f32 phase, f32 frequency)
+    {
+        if (ramp_mode == 1)
+        {
+            f32 pw = fmin(0.5, 96.0 * frequency);
+            if (phase < pw) { return 1.0; }
+            return 0.0;
+        }
+        if (phase >= 1.0) { return 1.0; }
+        return 0.0;
+    }
+
+    // The Shape waveshaper: reads two neighbouring curves of the wavetable (rows shape_row and
+    // shape_row + 1, 1025 entries each) at the input and crossfades them by shape_fractional.
+    // In AR mode the output is rescaled from the level where the gate changed, so a release
+    // starts where the attack stopped.
+    f32 ws_shape(i32 channel, i32 ramp_mode, f32 input, i32 shape_row, f32 shape_fractional)
+    {
+        i32 base = shape_row * 1025;
+        f32 ws_index = 1024.0 * input;
+        i32 ws_index_integral = cast(ws_index, i32);
+        f32 ws_index_fractional = ws_index - cast(ws_index_integral, f32);
+        // Upstream quirk, kept: an input of exactly 1.0 reads entry 0, which is how AD and AR
+        // return to zero at the end of the slope.
+        ws_index_integral = ws_index_integral & 1023;
+        f32 x0 = cast(lut_wavetable[base + ws_index_integral], f32) / 32768.0;
+        f32 x1 = cast(lut_wavetable[base + ws_index_integral + 1], f32) / 32768.0;
+        f32 y0 = cast(lut_wavetable[base + ws_index_integral + 1025], f32) / 32768.0;
+        f32 y1 = cast(lut_wavetable[base + ws_index_integral + 1026], f32) / 32768.0;
+        f32 x = x0 + (x1 - x0) * ws_index_fractional;
+        f32 y = y0 + (y1 - y0) * ws_index_fractional;
+        f32 output = x + (y - x) * shape_fractional;
+
+        if (ramp_mode != 2) { return output; }
+
+        if (ws_previous_input[channel] <= 0.5 && input > 0.5) { ws_breakpoint[channel] = ws_previous_output[channel]; }
+        else if (ws_previous_input[channel] > 0.5 && input < 0.5) { ws_breakpoint[channel] = ws_previous_output[channel]; }
+        else if (input == 1.0) { ws_breakpoint[channel] = 1.0; }
+        else if (input == 0.5) { ws_breakpoint[channel] = 0.0; }
+        if (input <= 0.5) { output = ws_breakpoint[channel] + (1.0 - ws_breakpoint[channel]) * output; }
+        else { output = ws_breakpoint[channel] * output; }
+        ws_previous_input[channel] = input;
+        ws_previous_output[channel] = output;
+        return output;
+    }
