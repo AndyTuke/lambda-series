@@ -4,8 +4,8 @@
 Nitro has no include, so a template names its parts on lines of the form
 `    //@include ramp_generator.nitrofrag` (paths relative to the template's folder).
 
-    python tools/assemble.py <template> <output.nitro>       assemble only
-    python tools/assemble.py <template> --compile             assemble into a scratch folder and
+    python lambda-core/builder/assemble.py <template> <output.nitro>       assemble only
+    python lambda-core/builder/assemble.py <template> --compile             assemble into a scratch folder and
                                                               compile with the Bitwig 6.1.10 compiler
 """
 import os

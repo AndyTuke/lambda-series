@@ -31,7 +31,7 @@ Read `docs/nitro-notes.md` and `docs/modulator-structure.md` first. The facts th
 - One modulator can have many outputs, each with its own mapping arrow (tested up to 8 from one core). Arrows are fixed rectangles; a label next to one is a separate text item. Whether a label can change at run time is untested.
 - Controls available so far: knobs (sizes and styles), mapping arrows, text fields, labels, toggles and popups. Devices can also draw (SkSL shaders and `f32<4>` display outputs, as in Polarity's Gesture Loop and Step Sequencer): a waveform or phase display is possible, but it costs DSP and is a later step unless Andy asks.
 - Colours are Bitwig's port colour indices, not free RGB. Check what the builder allows before designing in a colour.
-- The panel is built by Python (`lambda-common/modulator_build.py` and the device's build script) from layout rectangles. Your specs must translate into those rectangles with no guesswork.
+- The panel is built by Python (`lambda-core/builder/modulator_build.py` and the device's build script) from layout rectangles. Your specs must translate into those rectangles with no guesswork.
 
 ## Rules of design
 

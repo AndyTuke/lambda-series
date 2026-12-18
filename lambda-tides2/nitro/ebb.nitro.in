@@ -1,4 +1,4 @@
-// λ Ebb: the modulator core. Assembled into device/ebb.nitro by device/build.py (tools/assemble.py);
+// λ Ebb: the modulator core. Assembled into device/ebb.nitro by device/build.py (lambda-core/builder/assemble.py);
 // edit this template and the .nitrofrag parts, never the assembled file.
 //
 // The slope generator is the checked port of Tides 2 (Emilie Gillet, MIT). The glue here does

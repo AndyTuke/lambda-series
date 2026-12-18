@@ -71,7 +71,7 @@ The window is built bottom to top. Later items draw on top (confirmed).
 
 ## 5. Colour
 
-**Bitwig-drawn controls use port colour indices, not RGB.** The builder (`lambda-common/modulator_build.py`, `modulator.py`) sets:
+**Bitwig-drawn controls use port colour indices, not RGB.** The builder (`lambda-core/builder/modulator_build.py`, `modulator.py`) sets:
 
 | Field | Type | Value used | Where |
 |---|---|---|---|

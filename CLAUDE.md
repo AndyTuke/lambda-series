@@ -7,14 +7,21 @@ These rules were first written by Claude in the scaffold commit (b0eca00), not c
 ## Layout
 
 ```
+lambda-core/          Shared by every λ device (like mu-core): builder/ (document builder, panel
+                      helpers, Nitro assembler, gate shim), sksl/ (shared shaders), nitro/ (shared
+                      Nitro parts, when a second device needs one). See lambda-core/README.md.
+lambda-<module>/      One folder per device: port/ (C++ port checked against upstream), nitro/
+                      (its Nitro DSP), device/ (workspace and build.py), tools/.
+lambda-probe/         Test devices still waiting for a result. Deleted once the result is in
+                      docs/nitro-notes.md (git history keeps them).
 third_party/eurorack  Pinned upstream DSP (submodule). Never edited. The reference for every port.
 tools/                panel_holes.py (control positions from upstream panel drawings).
 tests/scripts/        Static checks (run by the pre-commit hook).
 docs/                 modules.md (per-module notes), nitro-notes.md (Patchbay, toolchain and
-                      research findings: read before #18), design-future.md, workflow-pace.md.
+                      research findings), ui-design.md and ui/ (Victor), design-future.md.
 ```
 
-To come with the first device: the Nitro toolchain (from Polarity's Device Blueprints, github.com/polarity/bitwig-devices-blueprint) and one folder per device, `lambda-<module>/` (Nitro DSP, panel, build script, reference checks against the upstream C++).
+**Shared code goes in lambda-core (Andy, 2026-12-18: "avoid duplication").** Anything a second device or probe would copy (panel patterns, shaders, Nitro parts, build steps) moves to lambda-core first and is used from there. A device folder holds only what is specific to that device. Workspaces list shared shaders by relative path (`"../../lambda-core/sksl/plate.sksl"`); the gate accepts that. The one file each workspace must keep is the 8-line `nitro_ast.py` shim the gate imports.
 
 ## Target
 

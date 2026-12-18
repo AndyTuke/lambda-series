@@ -14,7 +14,7 @@ from pathlib import Path
 import sys
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE.parents[1] / "lambda-common"), str(HERE.parent / "tools")]
+sys.path.insert(0, str(HERE.parents[1] / "lambda-core" / "builder"))
 import modulator_build  # noqa: E402
 import assemble  # noqa: E402
 

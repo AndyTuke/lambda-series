@@ -22,12 +22,15 @@ Details and design notes per module: [docs/modules.md](docs/modules.md). Work or
 
 | Path | What it is |
 |---|---|
+| `lambda-core` | Code shared by every device: the document builder, panel helpers, shaders. |
+| `lambda-tides2` | λ Ebb: the C++ port, its Nitro DSP and the device build. |
+| `lambda-probe` | Small test devices that answer one question about Bitwig each. |
 | `third_party/eurorack` | Upstream source, pinned git submodule. Never edited. The reference every port is checked against. |
 | `tools/panel_holes.py` | Reads control positions (mm) from an upstream panel drawing, for laying out device panels. |
 | `tests/scripts` | Static checks run before each commit. |
 | `docs` | Module notes, unscheduled ideas, working pace. |
 
-The Nitro toolchain (based on Polarity's [Device Blueprints](https://github.com/polarity/bitwig-devices-blueprint)) and one folder per device are added as the first device is built.
+Devices are built with Polarity's [Device Blueprints](https://github.com/polarity/bitwig-devices-blueprint) toolchain.
 
 ## History
 

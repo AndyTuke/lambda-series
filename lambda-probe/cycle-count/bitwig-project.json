@@ -22,8 +22,8 @@
       "writer.nitro"
     ],
     "sksl": [
-      "plate.sksl",
-      "mode_led.sksl"
+      "../../lambda-core/sksl/plate.sksl",
+      "../../lambda-core/sksl/mode_led.sksl"
     ]
   },
   "adapter": {

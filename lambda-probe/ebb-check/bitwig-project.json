@@ -21,7 +21,7 @@
       "probe.nitro"
     ],
     "sksl": [
-      "plate.sksl",
+      "../../lambda-core/sksl/plate.sksl",
       "result.sksl"
     ]
   },
