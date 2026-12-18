@@ -46,7 +46,7 @@ New feature ideas live in [docs/design-future.md](docs/design-future.md). Ask An
 
 ## How the team talks (replicated from mu)
 
-Andy follows the workflow as a conversation between named people. Before a call to an agent, Claude writes one short line, `**Claude -> Bob:** <the abbreviated instruction>`; the full brief goes only in the agent prompt. The agent's report starts with `SHORT:` and then `DETAILS:`; Claude shows Andy only the short part as `**Bob -> Claude:** <short>` and acts on the details. Only Bob exists so far. Further stewards (tests, DSP review, architecture, docs) are added when there is work for them, with the same names and roles as in the mu family.
+Andy follows the workflow as a conversation between named people. Before a call to an agent, Claude writes one short line, `**Claude -> Bob:** <the abbreviated instruction>`; the full brief goes only in the agent prompt. The agent's report starts with `SHORT:` and then `DETAILS:`; Claude shows Andy only the short part as `**Bob -> Claude:** <short>` and acts on the details. Bob (backlog) and Roger (researcher: Bitwig modding sources and news, [docs/bitwig-modding-sources.md](docs/bitwig-modding-sources.md); report as `**Roger -> Claude:**`) exist so far. Further stewards (tests, DSP review, architecture, docs) are added when there is work for them, with the same names and roles as in the mu family.
 
 ## Git commit messages
 
