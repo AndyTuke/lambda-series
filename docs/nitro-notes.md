@@ -40,7 +40,7 @@ Research findings from 2026-12-18, for building λ-series devices. Check version
 
 ## Open questions
 
-- **Multiple outputs.** Every modulator seen so far has one mapping arrow. Tides 2 has 4 outputs, Marbles 7, Stages 6. Prototype this first in #19 (options: one modulator per output, a channel select, or several outputs if Nitro allows). Asked Polarity.
+- **Multiple outputs (Roger, 2026-12-18).** Bitwig's own modulators have several outputs, each with its own mapping button (Macro-4: 4, ParSeq-8: 8, Pitch-12: 12), so the host supports it. The blueprint's preflight sets no limit on mapping items (inference, untested), and no one has shown a Nitro modulator with more than one. A second output's source must be registered in the root child list or it is never scheduled. Tests, in order: (1) a Grid device with two Modulator Out modules, to see whether two arrows appear; (2) copy a blueprint modulator, add a second mapping item bound to a second output, map both, and check save and reload. A selector with one arrow is the known-good fallback. Earlier note: every modulator seen so far has one mapping arrow. Tides 2 has 4 outputs, Marbles 7, Stages 6. Prototype this first in #19 (options: one modulator per output, a channel select, or several outputs if Nitro allows). Asked Polarity.
 - Whether a modulator can receive notes and the beat position the way Note FX devices do.
 
 ## Other references
