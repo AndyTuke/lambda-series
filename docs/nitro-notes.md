@@ -58,7 +58,10 @@ Research findings from 2026-12-18, for building λ-series devices. Check version
   - **What works:** a drawing component (5512, SkSL in field #16316) fed from a `f32<4>` core output animates live through a drawing surface item (5517). It does so both in the collapsed 17x17 slot and in the Detail panel (Probe Scope), and the white dot follows the output.
   - **Pop-out buttons:** a popup-panel button (1726) draws as a small pop-out icon (↗) in its rect's top-left corner, not as a button filling the rect. Its title ("Big") was not shown.
   - **Clicking the icon** (in the slot or in Detail) opens the target panel as a floating window titled with the device name, with a close button. The drawing fills it and animates.
-  - **Not resizeable by default.** Probes Resize Grid and Resize Surface set the panel fields `width_is_resizeable#10404` and `height_is_resizeable#10405` (Bool, names from the codec's names list) on the Big panel. Surface also makes the drawing surface Big's root item, with no grid around it. Results pending.
+  - **Not resizeable by default.** Probes Resize Grid and Resize Surface set the panel fields `width_is_resizeable#10404` and `height_is_resizeable#10405` (Bool, names from the codec's names list) on the Big panel. Surface also makes the drawing surface Big's root item, with no grid around it.
+  - **Resize Grid (Andy):** the flags work. The window can be dragged larger, but the drawing inside the grid stays at its fixed size in the top-left.
+  - **Resize Surface (Andy):** the window resizes and the drawing grows with it.
+  - **Recipe for a Curves-style pop-out:** a panel whose `root_item#6212` is the drawing surface itself (5517, no grid), with both resizeable flags on. Open it from a 1726 button in the slot and/or Detail. The shader should draw from `iResolution` so it fills any size.
 - **Bitwig only resolves an `ObjectRef` to an object it has already read (2026-12-18).**
   - **The error:** Probe Scope failed to load with "Index 74 out of bounds for length 66". A popup-panel button (1726) in Main referred to the Big panel, which came later in the file.
   - **The fix:** the first item that needs an object owns it inline, and later uses refer back to it, as the note-proxy wiring does. The panel list can hold an `ObjectRef` entry.
