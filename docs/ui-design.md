@@ -1,95 +1,130 @@
 # λ-series UI design rules
 
-Owner: Victor (visual designer). Created 2026-12-18; rev 3 the same day (D3: the Main panel is the collapsed slot). Applies to every λ-series modulator. All platform facts below were checked in Bitwig 6.1.10 with Patchbay or in the blueprint's lint rules ([modulator-structure.md](modulator-structure.md), [nitro-notes.md](nitro-notes.md)); anything not tested says so. Values are read as numbers, not from arrow colours (Andy's test note, 2026-12-18: arrow colour is not a reliable indicator).
+Owner: Victor (visual designer). Created 2026-12-18; rev 4 the same day: the slot holds arrows and a ↗, the front panel is a layered pop-out window (D4 to D8). Applies to every λ-series modulator. Platform facts were checked in Bitwig 6.1.10 with Patchbay, or come from the blueprint's lint rules ([modulator-structure.md](modulator-structure.md), [nitro-notes.md](nitro-notes.md)). Anything untested says so. Values are read as numbers, not from arrow colours (Andy's test note, 2026-12-18: arrow colour is not a reliable indicator).
 
 Audience: Bitwig modders who know Patchbay. Clear and compact beats decorative.
 
-## 1. Grid and panels
+## 1. Panels
 
-- **Main panel = the collapsed modulator slot** (D3). 17 wide, at most 17 tall (PANEL016), drawn about 50 x 60 pixels in the device chain, so roughly 3 pixels per grid unit. It holds only what must be reachable without expanding: the output arrows, and their number labels if they stay legible. Every item satisfies x + width <= 17 and y + height <= 17. Items may touch but never overlap.
-- **Detail panel = the expanded panel**, opened with Bitwig's own expand arrow on the modulator. 35 x 53 is the known-good size (Polarity's Key Quantizer); a smaller or larger size is untested. It carries the device's full front panel, then the setup band (section 3).
-- **Mapping arrow: at least 5 wide x 3 tall** (PANEL017). 5 x 3 worked in the probes; on the Main panel use the largest rectangle the 2 x 2 grid allows (8 x 5) so the arrows are easy to grab. Whether the same output's arrow can also appear on the Detail panel is untested; arrows stay on Main only.
-- **Output arrows:** one arrow per output, tested up to 8 from one core, in reading order (1 2 / 3 4), each with its number label directly above.
-- **Name field:** a text field bound to the output's name. Default text is one word of 10 characters or fewer (PANEL019). Name fields live on the Detail panel.
-- **Text length.** The width of text in grid units is untested. Rule until probed: allow one grid unit per character and keep every label at or under its width.
+- **Slot (Main, 17 x 17)**: what shows in the device chain, about 50 x 60 pixels (about 3 px per unit).
+  - It holds the output arrows and one ↗ (a popup-panel button, 1726), and nothing else (D7).
+  - Arrows: 8 x 5 each, 2 x 2 in reading order (1 2 / 3 4) at (0, 0), (9, 0), (0, 6), (9, 6).
+  - ↗: rect (0, 12, 6, 5), so the icon sits at the left edge under the arrows. It draws in the top-left of its rect; only the icon opens the window.
+  - A device with more than four outputs needs its own slot layout; there is no rule yet.
+  - Every item satisfies x + w <= 17 and y + h <= 17. Items may touch but never overlap.
+- **No Detail panel.** `detail_panel` is not set, so Bitwig shows no expand arrow (confirmed). The expand arrow cannot open a window anyway (nitro-notes).
+- **Front window**: the panel the ↗ opens, as a floating window titled with the device name.
+  - It carries the whole front panel, a live display, and the setup controls.
+  - Fixed size: the resizeable flags stay off, because a grid does not scale and resizing only adds empty space.
+  - Size: the original panel's proportions at one scale for both axes, with at most 90 rows (tested). For a 128.5 mm tall Eurorack panel this is 0.678 units per mm, so the width is 0.678 x the panel width in mm.
+  - Controls in it accept modulation, and their mappings survive save and reopen (confirmed).
+- **Read order:** the slot's ↗ owns the window panel inline, and the panel list then refers to it (the ObjectRef rule in nitro-notes).
 
-## 2. Layout of the Detail panel: follow the hardware
+## 2. Layout of the window: follow the hardware
 
-The Detail panel is the front panel. Position controls as on the original, scaled to 35 x 53 (horizontal: panel width = 35 units, 0.494 units per mm on a 70.8 mm panel; vertical: 53 units over the panel height, 0.412 units per mm on a 128.5 mm panel; the portrait panel fits well). Where Andy has allowed it (section 9, D1), copy the knob and button arrangement as exactly as the grid allows and keep the hardware's left-right symmetry exact. Where minimum sizes force a control away from its hardware spot, move it outwards symmetrically and say so in the device spec.
+Position every control at its scaled hardware position (from `tools/panel_holes.py` or the drawing's print layer). Where Andy has allowed it (D1), copy the knob and button arrangement as exactly as the grid allows, and keep the left-right symmetry. Where minimum sizes or printed symbols force a move, move outwards or sideways by the least amount, and list every move in the device spec with its distance.
 
-CV jacks and attenuverters are not drawn (D1): the user maps a Bitwig modulation arrow onto the knob. Trigger and clock jacks become the Gate and Clock popups of the setup band.
+**Where the non-front-panel parts go:**
+- CV jacks and attenuverters are not drawn (D1). Their area holds the live display.
+- Trigger and clock jacks become the Gate and Clock popups, bottom left.
+- The output jacks become the output name fields, bottom right, 2 x 2 like the slot's arrows.
 
-Never copy the original artwork (logo, name, lettering, decoration, the drawing itself); the one exception is the panel symbols under D2, taken from the licensed drawing with attribution. The original brand and module name never appear on a panel.
+**Artwork:** never copy the original's artwork (logo, name, lettering, decoration, the drawing itself). The one exception is the panel symbols under D2, taken from the licensed drawing with attribution. The original brand and module name never appear on a panel.
 
-## 3. Setup band (consistency across devices)
+## 3. Layers (D8)
 
-Below the front panel, starting at the first free row, every device has the same block in the same arrangement (x positions fixed; y offset from the band's top row `b`):
+The window is built bottom to top. Later items draw on top (confirmed).
 
-| Control | Title (x, y, w, h) | Control rectangle |
-|---|---|---|
-| Gate source (Off, Notes) | (0, b, 12, 3) "Gate" | popup (0, b+3, 12, 3) |
-| Clock source (Free, Host tempo, Notes) | (13, b, 12, 3) "Clock" | popup (13, b+3, 12, 3) |
-| Clock base (Host tempo note unit) | (13, b+6, 12, 3) "Base" | popup (13, b+9, 12, 3) |
-| Output names | (0, b+13, 12, 3) "Names" | text fields 17 x 3 at (0, b+16), (18, b+16), (0, b+19), (18, b+19), in arrow order |
+1. **Background SVG**, one image covering the whole window, `viewBox` in grid units (so SVG coordinates equal panel coordinates). It holds:
+   - the plate;
+   - our own rules;
+   - every legend, as printed text;
+   - the dim mode symbols;
+   - the knobs' scale pictograms.
 
-A device without Clock or Gate leaves that block empty rather than moving the others. Device-specific setup controls go in the free cells at x 26 to 35 of the band. The clock choices are the shared scheme in CLAUDE.md: **Free**, **Host tempo**, **Notes**; the first entry is the default. The rows below the names are kept for a symbol legend (D2).
+   It is generated by the build.
+2. **Live drawings** (SkSL): the display.
+3. **Lit symbols**: images shown by panel expressions.
+4. **Bitwig controls**: knobs, button groups, popups, text fields.
+
+**Rules for the layers:**
+- No clickable control is ever under an image, because click-through is untested.
+- No control covers an image that must be seen. The one exception is a knob rect's empty corners: a knob draws as a circle, and an image behind a knob shows (confirmed).
+- **Text:** fixed text is printed in the background SVG, never as a Bitwig label. Knob titles are empty. Printed text cannot be cut off, and its size is ours.
+  - Recommended: the build turns text into outlines, from a font under the SIL Open Font License that is committed with its licence. Whether Bitwig draws SVG `<text>` is untested.
+  - Font size 2.6 units, about 1.4 units per character, centred under knobs, sentence case.
+- **Bitwig text** (values only: popup entries, name fields, key captions) is budgeted at 2 units per character, plus 3 units for a popup's arrow.
 
 ## 4. Control kinds and sizes
 
-Sizes below are minimums proven in Polarity's Key Quantizer Detail panel; 5 x 4 knobs and 5 x 2 popups were tried in λ Ebb rev 2 and were unreadable in the collapsed slot.
-
 | Kind | Size | Notes |
 |---|---|---|
-| Knob, large | 11 x 9 | for the hardware's large knobs. `knob_size` 1, `knob_style` 3 are the builder's tested values; whether a bigger `knob_size` draws a bigger knob in the same cell is untested |
-| Knob | 9 x 8 | smallest knob used. Title drawn in the knob, at most as many characters as the cell is wide |
-| Selector (popup chooser) | at least 12 x 3 | Key Quantizer uses 12 x 5 and 31 x 5. Title label directly above |
-| Label | width as needed x 3 | one line |
-| Mapping arrow | 8 x 5 on Main (minimum 5 x 3) | label 8 x 3 above it |
-| Text field (name) | 17 x 3 | default one word, 10 characters or fewer |
-| Toggle | not used yet | |
-| Display (shader or `f32<4>` output) | any | Costs DSP; only on Andy's request |
-| Symbol image (`image_panel_item`, class 1719) | reserved cell per group | Exists in the document format (`svg_data`, `color`, `scale`, `opacity` fields); **untested**. Not built until the image probe in docs/ui/lambda-ebb.md section 5 passes. A panel must be complete without its symbols |
+| Knob, large | 11 x 9 | `knob_size` 1, `knob_style` 3, title empty. Whether a bigger rect or `knob_size` draws a bigger knob is untested (probe P5 in docs/ui/lambda-ebb.md) |
+| Knob | 9 x 8 | as above |
+| Mode keys (button group 1712) | 4 x 3 per entry, directly under a 4 x 4 symbol per entry | horizontal; Probe Buttons field values; colour 6. Captions: see D4 |
+| Mode symbol | 4 x 4 cell, disc 3.4 | dim copy printed in the background; lit copy an image over it, visible by expression |
+| Popup | at least 16 x 3 | for setup choices (Gate, Clock) only; modes use keys and symbols |
+| Text field (name) | 14 or 15 x 3 | default one word, 10 characters or fewer (PANEL019) |
+| Mapping arrow | 8 x 5 in the slot (minimum 5 x 3) | |
+| ↗ opener (1726) | rect 6 x 5 in the slot | draws as a small icon in its rect's top-left |
+| Live display (5512 + 5517) | any | one drawing component per surface; fed by `f32<4>` core outputs |
 
 ## 5. Colour
 
-Colours are Bitwig's port colour indices, not RGB. What the builder (`lambda-common/modulator_build.py`, `modulator.py`) sets:
+**Bitwig-drawn controls use port colour indices, not RGB.** The builder (`lambda-common/modulator_build.py`, `modulator.py`) sets:
 
 | Field | Type | Value used | Where |
 |---|---|---|---|
 | `port_color` | Int16 | 6 | each mapping source (the arrow's colour) |
 | `label_color`, `pie_color` | Int16 | 6 | knob |
-| `color` | Byte | 6 | label, toggle |
+| `color` | Byte or Int16 | 6 | label, toggle, popup, button group |
 | `title_color`, `accent_color` | Byte | 6 | panel title, device accent |
 
-Only index 6 has been built and loaded. **Which other indices exist and what they look like is untested.** Rules until a colour probe is done:
+Only index 6 has been built and loaded; which other indices exist is untested. Until a colour probe, every control and arrow uses index 6.
 
-- Every control and arrow uses index 6, the family accent. A panel with one colour is the baseline.
-- Colour is never the only carrier of meaning (the arrow colour test shows it is not reliable anyway); the label says the function.
-- Proposed role colours once the probe shows the palette (design intent, not yet usable): one colour for pitch and rate controls, one for shape controls, one for level controls, one for gates and triggers, one for outputs. A device reuses the same role colours as every other device.
-- Probe to request: a throwaway modulator with eight knobs set to indices 0 to 7 and eight with 8 to 15, then record what Andy sees.
+**Images and drawings carry their own RGB, baked in** (the image colour field does nothing). The family palette, proposed and pending Andy's choice of the lit colour and the plate:
+
+| Role | Colour |
+|---|---|
+| Plate | `#1E1F22` |
+| Rules | `#3A3B3F` |
+| Legends | `#C8C8C8` |
+| Scale pictograms | `#8A8C92` |
+| Dim symbol disc | `#55575C` |
+| Lit (symbols, display curve and dot, positive lights) | `#F0A030` |
+| Negative lights | `#4AA3DF` |
+| Display background | `#161616` |
+| Display frame and zero line | `#333333` |
+
+Colour is never the only carrier of meaning: a lit symbol is also the highlighted key under it, and the value pop-up names the state.
 
 ## 6. Label style
 
-- Function words only, sentence case, the hardware's word where it fits the cell: Range, Output, Ramp, Frequency, Shape, Slope, Smooth (Smoothness is 10 characters in a 9-wide knob), Shift.
-- Never the original module's name, its brand, or its slogans.
-- Output labels on Main are neutral numbers (1 to 4) because what an output carries changes with the device's mode, and run-time label changes are untested. The Detail panel names are the user's own.
-- Mode popups show their current value as text; entries use the plain mode names (AD, Looping, AR; Gates, Amplitude, Slope/Phase, Frequency).
+- Function words only, sentence case, and the hardware's full word wherever it fits. The printed legends make room for long words (Frequency, Smoothness).
+- Never the original module's name, its brand or its slogans.
+- Arrows carry no labels in the slot. Their order is 1 2 / 3 4, and the user's names are in the window.
+- Mode entries keep the plain mode names (AD, Looping, AR; Gates, Amplitude, Slope/Phase, Frequency). Automation and the value pop-up show them.
 
 ## 7. Reading values (testing note)
 
-Value checks use the number shown (mapping amount, knob value popup), not the colour of an arrow.
+Value checks use the number shown (mapping amount, knob value pop-up), not the colour of an arrow.
 
 ## 8. Open items
 
-- Text width per grid unit, a bigger knob in the same cell, other Detail panel sizes, colour indices: untested; each has a probe described above or in the device spec.
-- Whether one output's mapping arrow can appear on both panels: untested.
-- Whether a panel can show an SVG symbol (image item), and whether an image can sit under a knob: probe in docs/ui/lambda-ebb.md section 5.
-- Whether the number labels on Main are legible at about 3 pixels per unit: Andy checks; if not, drop them and make the arrows 8 x 8.
+- A button-group style without captions (P1b), and whether clicks pass through images (P1).
+- Whether Bitwig draws SVG `<text>` (only matters if text is not turned into outlines).
+- Whether a drawing can read a second core output (needed for output lights).
+- A bigger knob in a bigger rect; colour indices other than 6; windows taller than 90 rows.
 
 ## 9. Decision log
 
 | Id | Date | Decision | Who, and why | Scope |
 |---|---|---|---|---|
 | D1 | 2026-12-18 | Copy the original's knob and button layout as exactly as Bitwig's grid allows, with the same plain function words as labels (Frequency, Shape, Slope, Smoothness, Shift). The CV jacks and attenuverters are not drawn (a jack plus attenuverter is a modulation destination: the user maps a Bitwig modulation arrow onto the knob); the outputs are the arrows. | Andy: "There are multiple Tides clones available on the Eurorack market, with the exact panel layout and labelling as the original, just with a different name", so the layout itself may be copied. | λ Ebb. The same reasoning applies to any module with clones on the market; confirm with Andy per module. Still out: upstream names and brand on panels, names and IDs; the drawing, logo and lettering |
-| D2 | 2026-12-18 | Copy the original's panel symbols (the small pictograms for range, output mode, ramp mode and the knob scales). Taken only from the CC-BY-SA 3.0 panel drawing in `third_party/eurorack/<module>/hardware_design/panel/`, never traced from a manual picture or photo. Derived symbol files stay CC-BY-SA 3.0 and are marked so; attribution "Panel symbols adapted from the Tides 2 panel design by Emilie Gillet (Mutable Instruments), CC-BY-SA 3.0" goes in the repo's licence notes, not on the panel. | Andy: the symbols are "quite intrinsic to the idea". Licence checked by the main session (third_party/eurorack/README.md: "Hardware: cc-by-sa-3.0"). | Replaces the blanket "never copy upstream artwork" rule for these symbols only. Logo, module name, wordmark, lettering (including the output digits) and decorative bands stay out. Waits on the image probe |
-| D3 | 2026-12-18 | The 17 x 17 Main panel is the collapsed modulator slot (about 50 x 60 pixels). It carries only what must be reachable without expanding: for λ Ebb the four output arrows and their 1 to 4 labels. The full front panel goes on the expanded Detail panel (35 x 53), with Key Quantizer's proven sizes as minimums (knobs 9 x 8 or 11 x 9, popups at least 12 x 3, labels 3 high). | Andy loaded λ Ebb rev 2 (commit 9e8d4fd): in the collapsed slot all 19 items overlapped and nothing was readable. Andy: "Bitwig modulators have an expand arrow that opens a larger panel out." | Every λ-series modulator. Supersedes the rev 2 rule that the Main panel is the performance surface |
+| D2 | 2026-12-18 | Copy the original's panel symbols (the small pictograms for range, output mode, ramp mode and the knob scales). Taken only from the CC-BY-SA 3.0 panel drawing in `third_party/eurorack/<module>/hardware_design/panel/`, never traced from a manual picture or photo. Derived symbol files stay CC-BY-SA 3.0 and are marked so; attribution "Panel symbols adapted from the Tides 2 panel design by Emilie Gillet (Mutable Instruments), CC-BY-SA 3.0" goes in the repo's licence notes, not on the panel. | Andy: the symbols are "quite intrinsic to the idea". Licence checked by the main session (third_party/eurorack/README.md: "Hardware: cc-by-sa-3.0"). | Replaces the blanket "never copy upstream artwork" rule for these symbols only. Logo, module name, wordmark, lettering (including the output digits) and decorative bands stay out |
+| D3 | 2026-12-18 | The 17 x 17 Main panel is the collapsed modulator slot (about 50 x 60 pixels) and carries only what must be reachable without opening anything. | Andy loaded λ Ebb rev 2 (commit 9e8d4fd): in the slot all 19 items overlapped and nothing was readable. | Every λ-series modulator. Its rev 3 corollary, "the front panel goes on the Detail panel", is superseded by D7 |
+| D4 | 2026-12-18 | A mode chosen on the hardware by a button with an LED and a row of symbols becomes the row of the original's symbols, with the selected one lit, and a row of keys (a button group) directly under it, one key per symbol. Dim symbols are printed in the background; lit copies are images shown by a panel expression on the choice. Preferred keys are blank pads; if Bitwig cannot draw them without captions, keys under the symbols if clicks pass through images; otherwise short entry names (Andy). | Andy: Range and the modes should be "a graphic like on the original module", not popups. Probe Lit proved the lit-symbol effect. Keys stay above images because click-through is untested. | Every mode selector with symbols on the hardware. Setup choices (Gate, Clock) stay popups |
+| D5 | 2026-12-18 | A live display in the spirit of Bitwig's Curves: the current shape as a curve with a dot at the current phase, plus a light per output. It sits where the hardware's CV jacks were. It is fed by one `f32<4>` core output (shape parameters and phase) and, for the lights, a second (the outputs). The shader draws from `iResolution`; the curve is drawn from the core's own tables, so it cannot drift from the DSP. | Andy liked Curves' animated graphic. Probe Scope proved a live drawing in a modulator. | Every device with a shape worth seeing; the lanes are defined per device spec |
+| D6 | 2026-12-18 | Text sizes are budgeted, not guessed. Bitwig text: 2 units per character (about 3 px per unit, text about 3 units tall). Knob titles drawn by Bitwig spill below the knob, so knobs get no Bitwig title (D8). | Rev 3's overlap came from titles spilling below knobs, and from 1 unit per character. | Every device |
+| D7 | 2026-12-18 | The slot holds the output arrows (8 x 5, 2 x 2) and one ↗ in its bottom rows; no Detail panel and no expand arrow. The ↗ opens the whole front panel as a fixed-size floating window, in the hardware's proportions at one scale (48 x 87 for a 70.8 x 128.5 mm panel), at most 90 rows. | Andy: "the default modulation panel should show the 4 arrows and the ↗ icon. No expand arrow. ↗ should open the full graphic front panel". Probes Front Panel and Front Tall: everything works in the window, including modulation and recall; a window does not need to be resizeable, because grids don't scale. | Every λ-series modulator. Supersedes the rev 3 rule that the Detail panel carries the front panel |
+| D8 | 2026-12-18 | The window is built in four layers, bottom to top: one background SVG (plate, rules, all fixed text, dim symbols, scale pictograms), live drawings, lit symbols, Bitwig controls. No control is ever under an image. Fixed text is printed in the SVG, preferably as outlines from an OFL font, never as Bitwig labels. | Andy asked for a background panel image with icons drawn on top. Probes Lit, Image and Front Panel confirm the stacking. Printed text cannot be cut off. | Every λ-series modulator |
