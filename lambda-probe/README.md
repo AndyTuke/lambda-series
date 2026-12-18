@@ -58,10 +58,9 @@ SHA-256 (bipolar Ramp): 4k `c678dfaf...e151`, 16k `ac6abab8...b237`, 64k `5acba6
 
 ## Process-rate probe: Probe Rate
 
-How often does a modulator's `process` run? Each call, the probe works out how many audio frames passed since the last call (beat position moved, divided by beats per frame). **Play the transport.** Do not read the arrow colours: read numbers. Set a parameter with a numeric readout and a base of 0 (Tool's Width, 0 to 200%), map one arrow to it at 100%, and read the value: it is 200% x the output.
+How often does a modulator's `process` run? Each call, the probe works out how many audio frames passed since the last call (beat position moved, divided by beats per frame). **Play the transport.** Read numbers, not arrow colours: set a parameter with a numeric readout and a base of 0 (Tool's Width, 0 to 200%), map one arrow to it at 100%, and read the value.
 
-- **Alive:** 0 until the beat position has been seen moving, then 1 (Width reads 200%). If it stays 0, the transport is not reaching the core and the other two mean nothing.
-- **F16:** frames per call / 16, clamped. One frame per call reads 6.25% of full (Width 12.5%), 8 frames read half.
-- **F1024:** frames per call / 1024, clamped. 512 frames per call read half (Width 100%), 1024 or more read full.
+- **Half:** always 0.5. This fixes the scale. Call its reading A.
+- **Sat64** and **Sat4096:** frames per call, squashed so they never saturate: out = frames / (frames + K) with K = 64 and K = 4096. Call a reading R.
 
-Reading: F16 at 6% and F1024 near 0 means `process` runs every audio frame. F16 full and F1024 part-way means it runs once per block; frames per call = F1024 x 1024.
+Work out out = 0.5 x R / A, then frames per call = K x out / (1 - out). Use whichever of the two arrows is not close to 0 or 1. Example: if the process runs once per 512-frame block, Sat64 reads 0.89 and Sat4096 reads 0.11. If it runs every frame, Sat64 reads 0.016 and Sat4096 reads 0.0002.
