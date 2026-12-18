@@ -1,0 +1,15 @@
+// Probe: two independent modulation outputs, fixed levels shifted by the Offset knob.
+// The connected input is the seed the Bitwig live compiler needs.
+component lambda_probe_two
+{
+    audio_inport f32 offset = 0.0;
+
+    audio_outport f32 out0;
+    audio_outport f32 out1;
+
+    process
+    {
+        out0 = 0.25 + 0.25 * offset;
+        out1 = 0.75 + 0.25 * offset;
+    }
+}

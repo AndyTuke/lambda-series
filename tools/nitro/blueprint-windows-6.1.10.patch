@@ -31,3 +31,16 @@ index 53ec0d4..9b5505b 100644
      "macos-arm64-bitwig-6.1.3": {
          "version": "6.1.3",
          "platform": "macos-arm64",
+diff --git a/scripts/modulator_preflight.py b/scripts/modulator_preflight.py
+index 5a250f5..ea9f31e 100644
+--- a/scripts/modulator_preflight.py
++++ b/scripts/modulator_preflight.py
+@@ -184,7 +184,7 @@ def nitro_findings(project: dict, workspace: Path, compiler_inputs: Path | None,
+             continue
+         compiled = scratch / (Path(relative).stem + ".nitrobin")
+         compiler_profiles.compile_source(path, compiled, compiler_inputs)
+-        if compiled.read_bytes() != serialize_nitrobin(builders[relative]()):
++        if compiler_profiles.unpack_ast(compiled.read_bytes(), profile) != serialize_nitrobin(builders[relative]()):
+             parity.append(document_lints.Lint(
+                 "error", "NITRO030",
+                 f"{relative} compiles to a different AST than its builder; the readable source and the "
