@@ -94,7 +94,7 @@ Status words: confirmed = read in a primary source, reported = a source claims i
 
 ## Proposed minimal experiments (in order, cheapest first)
 
-**Status 2026-12-18:** experiments 1 and 2 are done and pass on Bitwig 6.1.10 (Andy, via Patchbay): one output works, two outputs give two independent arrows with recall after a full restart, output -1 to +1 is bipolar. Experiments 4 and 5 are done (backlog #23): the transport (outports 0, 1, 2) and the note proxy both work in a modulator. Experiment 3 (more outputs) remains, now backlog #24, because the gate blocks four or more audio outputs in one core on Windows 6.1.
+**Status 2026-12-18:** experiments 1 and 2 are done and pass on Bitwig 6.1.10 (Andy, via Patchbay): one output works, two outputs give two independent arrows with recall after a full restart, output -1 to +1 is bipolar. Experiments 4 and 5 are done (backlog #23): the transport (outports 0, 1, 2) and the note proxy both work in a modulator. Experiment 3 (more outputs) is done (backlog #24): 4, 5, 6 and 8 audio outputs from one core all load in a modulator on 6.1.10, despite Blueprint's NITRO014 warning.
 
 Each is a build of our own document through the blueprint toolchain. All need Bitwig launched, so they wait for Andy's go-ahead.
 
