@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "projectId": "lambda.probe-cycle-read",
+  "name": "Probe Cycle Read",
+  "surface": "modulator",
+  "target": {
+    "bitwigVersion": "6.1.10",
+    "platform": "windows-x86_64"
+  },
+  "identity": {
+    "uuid": "4a7373d6-2d14-4076-a298-31d2875f0596",
+    "creator": "lambda-series",
+    "category": "Math"
+  },
+  "presentation": {
+    "type": "modulator",
+    "description": "Probe: an LED clicked to cycle Mode; the writer reads Mode."
+  },
+  "sources": {
+    "nitro": [
+      "probe.nitro",
+      "writer.nitro"
+    ],
+    "sksl": [
+      "plate.sksl",
+      "mode_led.sksl"
+    ]
+  },
+  "adapter": {
+    "type": "external-builder",
+    "argv": [
+      "python",
+      "{workspace}/build.py",
+      "--output",
+      "{output}"
+    ]
+  },
+  "output": {
+    "path": "build/windows-6.1.10/Probe Cycle Read.bwmodulator",
+    "libraryPath": "My Modulators/Probe Cycle Read.bwmodulator"
+  },
+  "preflight": {
+    "profile": "source-document"
+  }
+}

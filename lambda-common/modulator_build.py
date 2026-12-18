@@ -184,7 +184,8 @@ def build_document(project: dict, binary: bytes, profile: dict, outputs: int,
         meta[key] = v("Uuid" if key == "device_uuid" else "String", value)
     if extend:
         # A probe adds panel items or panels here, before the references are numbered.
-        extend(body=body, main=main, items=items, pending=pending, control=control, core=core)
+        extend(body=body, main=main, items=items, pending=pending, control=control, core=core,
+               profile=profile, port=port)
     m.resolve(body, pending)
     if proxy_slot.get("ObjectRef") == 0:
         ids = {id(item): index for index, item in enumerate(m.walk(body), 1)}

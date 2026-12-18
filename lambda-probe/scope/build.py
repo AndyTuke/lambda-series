@@ -30,7 +30,7 @@ def make_extend(resize=None):
     return lambda **kw: extend(resize=resize, **kw)
 
 
-def extend(body, main, items, pending, control, core, resize=None):
+def extend(body, main, items, pending, control, core, resize=None, **_):
     def drawing():
         component = obj(5512, "", {
             "settings#6194": v("Object", m.settings(0, 0, [m.connection(core, pending, 1),

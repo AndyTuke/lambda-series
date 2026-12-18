@@ -15,6 +15,11 @@ a 48 x 90 pop-out window with a full-window background picture, the Offset knob 
            background uses 4 viewBox units per grid unit and outlines every control's rect.
   click    Probe LED Click: round LED buttons in the clones' style, the LED drawn over or under
            a popup, on a drawn plate; and popups 3, 2 and 6 alone, to see if one click steps.
+  cycle-read, cycle-count
+           Probe Cycle Read and Probe Cycle Count: an LED clicked to cycle a three-way Mode, as
+           in Polarity's Step Sequencer: a trigger under the LED fires a second core
+           (writer.nitro in the workspace) that sends the next mode to a settable decimal. Read:
+           the writer reads Mode (a loop in the graph). Count: it keeps its own count.
   native   Probe LED Builtin: Bitwig's own LED item (1723) bound to a value_led_atom (189) fed
            from each output, and thirteen LEDs with colour indices 0 to 12 (14 is not a colour). The atom's fields and
            types are guesses from the codec's names list (value#477).
@@ -62,10 +67,10 @@ def led_picture(colour):
 
 
 def make_extend(variant):
-    def extend(body, main, items, pending, control, core, **_):
+    def extend(body, main, items, pending, control, core, profile=None, port=None, **_):
         children = body["fields"]["child_components#173"]["value"]
         window, expressions = [], []
-        size = {"w": WIDTH, "h": 60 if variant in ("button", "click") else HEIGHT}
+        size = {"w": WIDTH, "h": 60 if variant in ("button", "click", "cycle-read", "cycle-count") else HEIGHT}
 
         def place(cid, name, model, rect, fields=None):
             item = m.panel_item(cid, name, model, pending, fields or {})
@@ -111,7 +116,110 @@ def make_extend(variant):
             "label_color#7056": v("Int16", 6), "pie_color#7057": v("Int16", 6),
             "show_value_popup#10569": v("Bool", True), "show_value_popup_above#12359": v("Bool", False)})
 
-        if variant == "click":
+        if variant in ("cycle-read", "cycle-count"):
+            # Click-to-cycle, from Polarity's Step Sequencer: a trigger (239) fires an
+            # `event_inport void` in a second core (writer.nitro), which `send`s the next mode to a
+            # settable decimal parameter (2037). The click targets sit UNDER the LEDs (Polarity
+            # puts hit targets under his shader drawing). LED 1 is a drawing, LED 2 SVG pictures.
+            import tempfile
+            from devices.common.hybrid_controls import compiled_ports, make_port
+            import compiler_profiles
+            reads = variant == "cycle-read"
+            window.clear()
+            px = 4
+            mode = scope.copy.deepcopy(control)
+            mode["class_id"], mode["class_name"] = 2037, "settable_decimal_value_atom"
+            mode["fields"].update({"preset_identifier#701": v("String", "MODE"),
+                                   "name#374": v("String", "Mode"), "short_name#821": v("String", "Mode"),
+                                   "allow_modulation#7490": v("Bool", False), "value#712": v("Double", 0.0)})
+            mode["fields"]["value_type#702"]["value"]["fields"].update({
+                "min#292": v("Double", 0.0), "max#293": v("Double", 2.0), "default_value#891": v("Double", 0.0),
+                "value_origin#3014": v("Byte", 0), "unit#296": v("Byte", 0)})
+            trigger = obj(239, "trigger_value_atom", {
+                "settings#6194": v("Object", m.settings()),
+                "channel_count#607": v("Byte", 0), "oversampling#608": v("Byte", 0),
+                "preset_identifier#701": v("String", "CYCLE"),
+                "name#374": v("String", "Cycle mode"), "short_name#821": v("String", "Cycle")})
+            # The writer core: compiled here from the workspace's writer.nitro.
+            inputs = modulator_build.BLUEPRINT / "local/host-tools/windows-x86_64-bitwig-6.1.10/compiler-inputs.json"
+            with tempfile.TemporaryDirectory(prefix="writer-", dir=r"D:\Dev\tmp") as scratch:
+                compiler_profiles.compile_source(WORKSPACE["path"] / "writer.nitro", Path(scratch) / "w.bin", inputs)
+                binary = (Path(scratch) / "w.bin").read_bytes()
+            _, signature = compiled_ports(compiler_profiles.unpack_ast(binary, profile))
+            writer = scope.copy.deepcopy(core)
+            writer["fields"]["code_storage#10421"] = v("ByteArray", list(b"\0" + binary))
+            for incoming, key in ((True, "nitro_inputs#15756"), (False, "nitro_outputs#15757")):
+                writer["fields"][key] = v("ObjectList", [make_port(port, entry) for entry in signature[incoming]])
+            mode["fields"]["settings#6194"]["value"] = m.settings(0, 0, [m.connection(writer, pending, 0)])
+            wires = [m.connection(trigger, pending)]
+            if reads:
+                # Mode feeds the writer and the writer writes Mode: the writer's wire owns Mode
+                # inline, and the child list refers back to it, so no reference points forward.
+                own = m.connection(mode, [], 0)
+                own["Object"]["fields"]["source_component#248"] = v("Object", mode)
+                wires.insert(0, own)
+            writer["fields"]["settings#6194"]["value"] = m.settings(0, 0, wires)
+
+            class ListRef(dict):
+                def __setitem__(self, key, value):
+                    super().__setitem__("ObjectRef" if key == "value" else key, value)
+
+            children += [{"Object": trigger}, {"Object": writer}]
+            if reads:
+                entry = ListRef(ObjectRef=0)
+                pending.append((entry, mode))
+                children.append(entry)
+            else:
+                children.append({"Object": mode})
+
+            def led_drawing():
+                component = obj(5512, "", {
+                    "settings#6194": v("Object", m.settings(0, 0, [
+                        m.connection(writer, pending, 1), *(scope.empty_connection() for _ in range(8))])),
+                    "channel_count#607": v("Byte", 0), "name#374": v("String", ""),
+                    "prevent_parent_from_sleeping#11002": v("Bool", False),
+                    "preset_identifier#701": v("String", "PANEL_DRAWING"),
+                    "#16316": v("WideString", (HERE / "mode_led.sksl").read_text(encoding="utf-8"))})
+                children.append({"Object": component})
+                return component
+
+            def svg_text(rect, text, colour="#C8C8C8", size_px=7):
+                x, y, bw, bh = rect
+                image(f'<svg {NS} viewBox="0 0 {bw * px} {bh * px}"><text x="{bw * px / 2}" y="{bh * px * 0.7}" '
+                      f'fill="{colour}" font-size="{size_px}" font-family="sans-serif" '
+                      f'text-anchor="middle">{text}</text></svg>', rect)
+
+            def hit(rect):
+                place(1880, "trigger_panel_item", trigger, rect,
+                      {"title#6241": v("String", ""), "style#6694": v("Int32", 0)})
+
+            place(5517, "", drawing((HERE / "plate.sksl").read_text(encoding="utf-8")), (0, 0, size["w"], size["h"]))
+            svg_text((2, 1, 44, 4), "CLICK EACH LED", size_px=9)
+            # LED 1: the click target under a drawn LED.
+            hit((4, 7, 10, 10))
+            place(5517, "", led_drawing(), (4, 7, 10, 10))
+            svg_text((1, 18, 16, 3), "drawn LED", "#8A8C92", 6)
+            # LED 2: the click target under SVG LED pictures (one lit ring per mode).
+            hit((19, 7, 10, 10))
+            vb = 'viewBox="0 0 40 40"'
+            image(f'<svg {NS} {vb}><circle cx="20" cy="20" r="14" fill="#26272b" stroke="#55575C" '
+                  f'stroke-width="3"/></svg>', (19, 7, 10, 10))
+            for i, colour in enumerate(COLOURS):
+                lit = image(f'<svg {NS} {vb}><circle cx="20" cy="20" r="14" fill="#26272b" stroke="{colour}" '
+                            f'stroke-width="3"/></svg>', (19, 7, 10, 10))
+                shown_when(lit, f"MODE == {i}", i == 0)
+            svg_text((16, 18, 16, 3), "SVG LED", "#8A8C92", 6)
+            # A trigger with nothing over it, to see what it looks like.
+            hit((34, 10, 10, 4))
+            svg_text((31, 18, 16, 3), "plain trigger", "#8A8C92", 6)
+            # The Mode value, as a knob you can also turn (does the next click follow it?).
+            svg_text((2, 24, 44, 3), "Mode (0 green, 1 amber, 2 red)", size_px=7)
+            place(1687, "knob_panel_item", mode, (20, 28, 8, 6), {
+                "attribute_id#11012": v("Byte", 255), "title#6241": v("String", ""),
+                "knob_size#6223": v("Byte", 1), "knob_style#7055": v("Byte", 3),
+                "label_color#7056": v("Int16", 6), "pie_color#7057": v("Int16", 6),
+                "show_value_popup#10569": v("Bool", True), "show_value_popup_above#12359": v("Bool", False)})
+        elif variant == "click":
             # Andy: "an LED which you click on, and the graphic beneath", as on the clones: a round
             # LED button whose ring lights in the setting's colour, the legend printed in the same
             # colours. Buttons 1 and 2 draw the LED on top of a popup (does the click reach the
@@ -380,7 +488,11 @@ def make_extend(variant):
     return extend
 
 
+WORKSPACE = {"path": HERE}  # the workspace being built (cycle variants read its writer.nitro)
+
+
 def run(workspace, variant):
+    WORKSPACE["path"] = Path(workspace)
     modulator_build.main(workspace, 4, extend=make_extend(variant), extra_outputs=1)
 
 

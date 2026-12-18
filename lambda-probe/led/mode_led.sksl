@@ -1,0 +1,20 @@
+// A round LED whose ring lights in the colour of the mode in audioLow.x (0 green, 1 amber, 2 red),
+// transparent outside the ring: the click target sits underneath it.
+uniform float4 audioLow;
+
+half4 main(float2 fragCoord) {
+    float2 size = iResolution.xy;
+    float2 centre = size * 0.5;
+    float radius = min(size.x, size.y) * 0.36;
+    float d = length(fragCoord - centre);
+    float3 lit = float3(0.2, 1.0, 0.33);
+    if (audioLow.x > 0.5) lit = float3(1.0, 0.67, 0.0);
+    if (audioLow.x > 1.5) lit = float3(1.0, 0.2, 0.13);
+    float ring = clamp(1.5 - abs(d - radius), 0.0, 1.0);          // the lit ring, 3 px wide
+    float glow = clamp(1.0 - abs(d - radius) / 5.0, 0.0, 1.0) * 0.3;
+    float inside = clamp(radius - d, 0.0, 1.0);                   // the dark button face
+    float light = max(ring, glow);
+    float3 colour = mix(float3(0.15, 0.153, 0.17), lit, light);    // face colour, lit by the ring
+    float alpha = max(light, inside);
+    return half4(half3(colour * alpha), half(alpha));
+}
