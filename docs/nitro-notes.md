@@ -5,8 +5,9 @@ Research findings from 2026-12-18, for building λ-series devices. Check version
 ## Andy's setup
 
 - Windows x64, Bitwig Studio **6.1.10**. Claude Code in VS Code on the same PC.
-- Patchbay Mod Loader `BML-0.36.0-dev.17-windows` unzipped at `D:\Patchbay\BML-0.36.0-dev.17-windows` (`bml-ui.cmd` starts it). Not run yet.
-- Map pack `patchbay-map-windows-6.1.10-2.0.0-dev.15.zip` downloaded to `D:\Patchbay\downloads`; being installed (Import Map... in the Patchbay window, or the documented on-disk layout).
+- Patchbay Mod Loader `BML-0.36.0-dev.17-windows` unzipped at `D:\Patchbay\BML-0.36.0-dev.17-windows` (`bml-ui.cmd` starts it). Run through `bml-ui.cmd`.
+- Map pack `patchbay-map-windows-6.1.10-2.0.0-dev.15.zip` installed by unzipping into `maps\` (the layout in Patchbay's `docs\maps.md`); the Maps page reports Bitwig 6.1.10 as supported (2026-12-18).
+- Toolchain and the 6.1.10 profile patch: [tools/nitro/README.md](../tools/nitro/README.md). The blueprint demo built and loaded in Bitwig 6.1.10 on 2026-12-18.
 
 ## Patchbay (github.com/shaboogen-dev/Patchbay)
 
