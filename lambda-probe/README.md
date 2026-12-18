@@ -58,4 +58,9 @@ SHA-256 (bipolar Ramp): 4k `c678dfaf...e151`, 16k `ac6abab8...b237`, 64k `5acba6
 
 ## Process-rate probe: Probe Rate
 
-On 6.1.10 the 16k table probe took a few seconds to finish hashing 8,000 entries at 128 per call, which suggests a modulator's `process` runs far less often than once per audio frame. **Probe Rate** measures it: each call it works out how many audio frames passed since the last call (beat position moved, divided by beats per frame). **Play the transport.** Map the three arrows to parameters and read which one is not stuck at full or empty: F256 shows frames per call / 256, F4096 shows it / 4096, F64k shows it / 65536. For example, 512 frames per call gives F256 = full, F4096 = 0.125, F64k = 0.008.
+How often does a modulator's `process` run? Each call, the probe works out how many audio frames passed since the last call (beat position moved, divided by beats per frame). **Play the transport.** Three arrows:
+- **Alive:** 0 until the beat position has been seen moving, then 1. If it stays 0, the transport is not reaching the core and the other two mean nothing.
+- **F4:** frames per call / 4, so one frame per call reads 0.25, two read 0.5, four or more read full.
+- **F256:** frames per call / 256, so 128 frames read 0.5 and 256 or more read full.
+
+Reading: Alive 1, F4 at 0.25 and F256 near 0 means `process` runs every audio frame. Alive 1, F4 full and F256 part-way means it runs once per block, and F256 x 256 is the block length.
