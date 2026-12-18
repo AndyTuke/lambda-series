@@ -36,7 +36,7 @@ def apply(m, x, y):
 
 def is_red(stroke):
     # CMYK red from the drawings: no cyan, strong magenta and yellow.
-    return bool(stroke) and stroke[0] == "K" and stroke[1][0] < 0.1 and stroke[1][1] > 0.9 and stroke[1][2] > 0.85
+    return bool(stroke) and stroke[0] == "K" and stroke[1][0] < 0.2 and stroke[1][1] > 0.9 and stroke[1][2] > 0.85
 
 
 def main(path):

@@ -6,6 +6,8 @@ Each target becomes a native Bitwig device in `lambda-<module>/`, ported to Nitr
 
 ## Tides 2 (`tides2`)
 
+**Device name (Andy, 2026-12-18):** λ Ebb (Greek lambda, then Ebb). First version: Low and Medium ranges only; Free mode idles until gated, with the gate defaulting to Notes. Research brief: [research/tides2.md](research/tides2.md).
+
 - **What it is:** the 2018 slope generator: four outputs (envelope, LFO or oscillator) with ramp modes AD, looping and AR, four output modes and three ranges.
 - **Native rate:** 62.5 kHz, 8-sample blocks.
 - **Controls carried over:** range, ramp mode, output mode, frequency, slope, shape (with the front-panel taper), smoothness, shift; gate from notes; optional pitch tracking.
