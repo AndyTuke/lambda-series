@@ -52,7 +52,7 @@ def mode_choice() -> dict:
 
 
 def make_extend(variant: str):
-    def extend(body, main, items, pending, control):
+    def extend(body, main, items, pending, control, **_):
         mode = mode_choice()
         body["fields"]["child_components#173"]["value"].insert(0, {"Object": mode})
         detail_items, expressions = [], []

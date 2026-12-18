@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Builds Probe Scope: an animated display like Bitwig's Curves, and a button that opens a
+larger panel.
+
+- Main (the collapsed slot): the usual name field and arrow on top, then a live drawing in
+  place of the Offset knob, with a popup-panel button over it (does clicking it open "Big"?).
+- Detail (expanded): a larger drawing, the Offset knob (it moves the peak), and a "Big" button.
+- Big (72 x 53): a large drawing, shown by either button (in a resizable window, like Curves?).
+
+Each surface has its own drawing component (scope.sksl), all fed from the core's `display`
+output, the four-lane vector Blueprint's AUTHORING.md requires. Untested in a modulator.
+"""
+import copy
+from pathlib import Path
+import sys
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parents[1] / "lambda-common"))
+import modulator_build  # noqa: E402
+from devices.common.panel_helpers import connection as empty_connection  # noqa: E402
+
+m, v, obj = modulator_build.m, modulator_build.v, modulator_build.obj
+SHADER = (HERE / "scope.sksl").read_text(encoding="utf-8")
+
+
+def extend(body, main, items, pending, control, core):
+    def drawing():
+        component = obj(5512, "", {
+            "settings#6194": v("Object", m.settings(0, 0, [m.connection(core, pending, 1),
+                                                           *(empty_connection() for _ in range(8))])),
+            "channel_count#607": v("Byte", 0), "name#374": v("String", ""),
+            "prevent_parent_from_sleeping#11002": v("Bool", False),
+            "preset_identifier#701": v("String", "PANEL_DRAWING"), "#16316": v("WideString", SHADER)})
+        children = body["fields"]["child_components#173"]["value"]
+        children.append({"Object": component})  # after the core, its source
+        return component
+
+    def item(cid, name, model, rect, fields=None):
+        result = m.panel_item(cid, name, model, pending, fields or {})
+        result["fields"]["layout_settings#6226"] = v("Object", m.layout(*rect))
+        return {"Object": result}
+
+    def surface(rect):
+        return item(5517, "", drawing(), rect)
+
+    def opener(rect, panel, title):
+        result = item(1726, "popup_panel_button_panel_item", None, rect, {"title#6241": v("String", title)})
+        reference = v("ObjectRef", 0)
+        result["Object"]["fields"]["panel_to_show#6270"] = reference
+        pending.append((reference, panel))
+        return result
+
+    def new_panel(name, width, height, panel_items):
+        panel = copy.deepcopy(main)
+        panel["fields"]["root_item#6212"]["value"]["fields"]["items#6221"] = v("ObjectList", panel_items)
+        panel["fields"].update({"name#6211": v("String", name), "width#6232": v("Byte", width),
+                                "height#6233": v("Byte", height), "expressions#6277": v("ObjectList", [])})
+        return panel
+
+    big = new_panel("Big", 72, 53, [surface((0, 0, 72, 53))])
+
+    # Main: keep the name field and arrow (rows 0 to 3); a drawing and its opener below.
+    del items[2:]
+    items.append(surface((0, 4, 17, 13)))
+    items.append(opener((0, 4, 17, 13), big, ""))
+
+    knob = item(1687, "knob_panel_item", control, (1, 33, 9, 8), {
+        "attribute_id#11012": v("Byte", 255), "title#6241": v("String", "Peak"),
+        "knob_size#6223": v("Byte", 1), "knob_style#7055": v("Byte", 3),
+        "label_color#7056": v("Int16", 6), "pie_color#7057": v("Int16", 6),
+        "show_value_popup#10569": v("Bool", True), "show_value_popup_above#12359": v("Bool", False)})
+    detail = new_panel("Detail", 35, 53, [surface((0, 0, 35, 30)), knob, opener((20, 34, 12, 4), big, "Big")])
+
+    panels = body["fields"]["panels#6213"]["value"]
+    panels += [{"Object": detail}, {"Object": big}]
+    reference = v("ObjectRef", 0)
+    body["fields"]["detail_panel#6695"] = reference
+    pending.append((reference, detail))
+
+
+if __name__ == "__main__":
+    modulator_build.main(HERE, 1, extend=extend, extra_outputs=1)

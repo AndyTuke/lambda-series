@@ -29,7 +29,7 @@ BIG_CURRENT = BIG.replace('stroke="#ffffff"', 'stroke="currentColor"')
 
 def make_extend(tinted: bool):
     """tinted: also set the guessed color (Byte), opacity and scale (Double) fields."""
-    def extend(body, main, items, pending, control):
+    def extend(body, main, items, pending, control, **_):
         def image(svg, rect, extra=None):
             fields = {"filename#6258": v("String", ""), "svg_data#6259": v("String", svg)}
             if tinted and extra:

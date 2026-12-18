@@ -54,7 +54,7 @@ KNOB = ("knob",)
 def build_document(project: dict, binary: bytes, profile: dict, outputs: int,
                    labels: list[str] | None = None, wiring: list[tuple] | None = None,
                    native: bool = False, compact: bool = False,
-                   row_height: int = ROW_HEIGHT, extend=None) -> dict:
+                   row_height: int = ROW_HEIGHT, extend=None, extra_outputs: int = 0) -> dict:
     """`wiring` has one entry per Nitro input, in declared order: KNOB (the Offset
     knob), ("transport", outport) or ("note",). Default: one Offset knob.
     `native` selects the host's native ABI for double and note-event ports.
@@ -72,8 +72,9 @@ def build_document(project: dict, binary: bytes, profile: dict, outputs: int,
 
     # The Nitro core: its compiled outputs become the core's output ports.
     _, signature = compiled_ports(compiler_profiles.unpack_ast(binary, profile), native_note_abi=native)
-    if len(signature[False]) != outputs or len(signature[True]) != len(wiring):
-        raise ValueError(f"core must have {outputs} outputs and {len(wiring)} inputs, found "
+    # extra_outputs: core outputs after the arrows' ones that feed something else (a drawing).
+    if len(signature[False]) != outputs + extra_outputs or len(signature[True]) != len(wiring):
+        raise ValueError(f"core must have {outputs + extra_outputs} outputs and {len(wiring)} inputs, found "
                          f"{len(signature[False])} outputs and {len(signature[True])} inputs")
     core["fields"]["code_storage#10421"] = v("ByteArray", list(b"\0" + binary))
     for incoming, key in ((True, "nitro_inputs#15756"), (False, "nitro_outputs#15757")):
@@ -183,7 +184,7 @@ def build_document(project: dict, binary: bytes, profile: dict, outputs: int,
         meta[key] = v("Uuid" if key == "device_uuid" else "String", value)
     if extend:
         # A probe adds panel items or panels here, before the references are numbered.
-        extend(body=body, main=main, items=items, pending=pending, control=control)
+        extend(body=body, main=main, items=items, pending=pending, control=control, core=core)
     m.resolve(body, pending)
     if proxy_slot.get("ObjectRef") == 0:
         ids = {id(item): index for index, item in enumerate(m.walk(body), 1)}
