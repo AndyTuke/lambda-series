@@ -64,6 +64,11 @@ Research findings from 2026-12-18, for building λ-series devices. Check version
   - **The expand arrow cannot open a window (Andy, Probe Expand Window).** With `detail_panel` pointing at the resizeable bare-drawing panel, the arrow still shows it inside the device chain, as a small strip beside the slot, not as a window. Keep `detail_panel` on a normal grid panel, and open the window from a 1726 button.
   - **Only the ↗ icon opens the window (Andy).** Clicking elsewhere on the slot drawing does what the expand arrow does (shows the expanded panel), so the 1726 item's rect is not all clickable. Place the ↗ where it is easy to find.
   - **Recipe for a Curves-style pop-out:** a panel whose `root_item#6212` is the drawing surface itself (5517, no grid), with both resizeable flags on. Open it from a 1726 button in the slot and/or Detail. The shader should draw from `iResolution` so it fills any size.
+- **A whole front panel in the pop-out window (Andy, 2026-12-18, Probe Front Panel, 72x53).**
+  - **The slot:** four arrows (2x2, 8x5 each) and the ↗ fit in 17x17. With no `detail_panel` (left NullObject), Bitwig shows no expand arrow.
+  - **The window:** a knob, a popup, a horizontal button group, lit symbols following Mode, an SVG image and a second live drawing all draw and work. They draw on top of a full-window background drawing.
+  - **Modulation works in the window:** an LFO in the same device mapped onto the knob there, showing the modulation ring. So controls kept only in the pop-out window can still be modulated, and the expand arrow is not needed.
+  - **Pending:** a panel taller than 53 (Probe Front Tall), and whether the mapping survives save and reload.
 - **Bitwig only resolves an `ObjectRef` to an object it has already read (2026-12-18).**
   - **The error:** Probe Scope failed to load with "Index 74 out of bounds for length 66". A popup-panel button (1726) in Main referred to the Big panel, which came later in the file.
   - **The fix:** the first item that needs an object owns it inline, and later uses refer back to it, as the note-proxy wiring does. The panel list can hold an `ObjectRef` entry.
