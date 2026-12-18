@@ -1,0 +1,147 @@
+    // Ramp generator: port of tides2/ramp_generator.h (Tides 2, Emilie Gillet, MIT).
+    // Line-for-line copy of port/ramp_generator.h, which is checked against the upstream code.
+    // Ramp modes 0 AD, 1 looping, 2 AR; output modes 0 gates, 1 amplitude, 2 slope/phase,
+    // 3 frequency; gate flag bits 1 high, 2 rising. Control range only (Low and Medium).
+
+    f32 rg_master_phase = 0.0;
+    i32[4] rg_wrap_counter;
+    f32[4] rg_phase;
+    f32[4] rg_frequency;
+    f32[4] rg_ratio;
+    i32[4] rg_q;
+
+    // Inputs set by the caller before each step.
+    f32[4] rg_next_ratio;
+    i32[4] rg_next_q;
+    f32[4] rg_pw;
+
+    void rg_init()
+    {
+        rg_master_phase = 0.0;
+        for (i32 i = 0; i < 4; ++i)
+        {
+            rg_phase[i] = 0.0;
+            rg_frequency[i] = 0.0;
+            rg_wrap_counter[i] = 0;
+            rg_ratio[i] = 1.0;
+            rg_q[i] = 1;
+            rg_next_ratio[i] = 1.0;
+            rg_next_q[i] = 1;
+            rg_pw[i] = 0.5;
+        }
+    }
+
+    // Every channel whose wrap counter reaches its ratio's period takes its next ratio.
+    void rg_count_wrap(i32 n)
+    {
+        for (i32 i = 0; i < n; ++i)
+        {
+            rg_wrap_counter[i] = rg_wrap_counter[i] + 1;
+            if (rg_wrap_counter[i] >= rg_q[i])
+            {
+                rg_ratio[i] = rg_next_ratio[i];
+                rg_q[i] = rg_next_q[i];
+                rg_wrap_counter[i] = 0;
+            }
+        }
+    }
+
+    // One sample. use_ramp: follow an external ramp (the clock) instead of running free.
+    void rg_step(i32 ramp_mode, i32 output_mode, i32 use_ramp, f32 f0, i32 gate_flags, f32 ramp)
+    {
+        // Only the frequency mode, and AR in slope/phase mode, run all four channels.
+        i32 n = 1;
+        if (output_mode == 3 || (output_mode == 2 && ramp_mode == 2)) { n = 4; }
+
+        if (ramp_mode == 0)
+        {
+            if ((gate_flags & 2) != 0)
+            {
+                for (i32 i = 0; i < n; ++i) { rg_phase[i] = 0.0; }
+            }
+            for (i32 i = 0; i < n; ++i)
+            {
+                rg_frequency[i] = fmin(f0 * rg_next_ratio[i], 0.25);
+                if (use_ramp != 0) { rg_phase[i] = ramp * rg_next_ratio[i]; }
+                else { rg_phase[i] = rg_phase[i] + rg_frequency[i]; }
+                rg_phase[i] = fmin(rg_phase[i], 1.0);
+            }
+        }
+
+        if (ramp_mode == 2)
+        {
+            if (output_mode == 2)
+            {
+                for (i32 i = 0; i < n; ++i) { rg_frequency[i] = f0; }
+            }
+            else
+            {
+                for (i32 i = 0; i < n; ++i) { rg_frequency[i] = fmin(f0 * rg_next_ratio[i], 0.25); }
+            }
+
+            // Rise while the gate (or the first half of the clock ramp) is high, then fall.
+            i32 ramp_up = 0;
+            if (use_ramp != 0)
+            {
+                if (ramp < 0.5) { ramp_up = 1; }
+            }
+            else
+            {
+                if ((gate_flags & 1) != 0) { ramp_up = 1; }
+            }
+            f32 clip_at = 1.0;
+            if (ramp_up != 0) { clip_at = 0.5; }
+
+            for (i32 i = 0; i < n; ++i)
+            {
+                if (rg_phase[i] < 0.5 && ramp_up == 0) { rg_phase[i] = 0.5; }
+                else if (rg_phase[i] > 0.5 && ramp_up != 0) { rg_phase[i] = 0.0; }
+                f32 this_pw = rg_pw[i];
+                if (output_mode == 3) { this_pw = rg_pw[0]; }
+                f32 slope = 0.0;
+                if (rg_phase[i] < 0.5) { slope = 0.5 / (0.000001 + this_pw); }
+                else { slope = 0.5 / (1.0 + 0.000001 - this_pw); }
+                rg_phase[i] = rg_phase[i] + rg_frequency[i] * slope;
+                rg_phase[i] = fmin(rg_phase[i], clip_at);
+            }
+        }
+
+        if (ramp_mode == 1)
+        {
+            if (use_ramp != 0)
+            {
+                for (i32 i = 0; i < n; ++i) { rg_frequency[i] = fmin(f0 * rg_ratio[i], 0.25); }
+                if (ramp < rg_master_phase) { rg_count_wrap(n); }
+                rg_master_phase = ramp;
+            }
+            else
+            {
+                i32 reset = 0;
+                if ((gate_flags & 2) != 0)
+                {
+                    rg_master_phase = 0.0;
+                    for (i32 i = 0; i < n; ++i)
+                    {
+                        rg_ratio[i] = rg_next_ratio[i];
+                        rg_q[i] = rg_next_q[i];
+                        rg_wrap_counter[i] = 0;
+                    }
+                    reset = 1;
+                }
+                for (i32 i = 0; i < n; ++i) { rg_frequency[i] = fmin(f0 * rg_ratio[i], 0.25); }
+                if (reset == 0) { rg_master_phase = rg_master_phase + f0; }
+                if (rg_master_phase >= 1.0)
+                {
+                    rg_master_phase = rg_master_phase - 1.0;
+                    rg_count_wrap(n);
+                }
+            }
+            // Each channel runs at its ratio of the master phase; keep the fractional part.
+            for (i32 i = 0; i < n; ++i)
+            {
+                f32 mult_phase = (rg_master_phase + cast(rg_wrap_counter[i], f32)) * rg_ratio[i];
+                i32 whole = cast(mult_phase, i32);
+                rg_phase[i] = mult_phase - cast(whole, f32);
+            }
+        }
+    }

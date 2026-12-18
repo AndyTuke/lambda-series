@@ -1,0 +1,17 @@
+// Compile check: the ramp generator in a stub core.
+component ebb_check_ramp_generator
+{
+    audio_inport f32 x = 0.0;
+    audio_outport f32 out0;
+
+    i32 state_magic = 0;
+
+    //@include ramp_generator.nitrofrag
+
+    process
+    {
+        if (state_magic != 1701) { rg_init(); state_magic = 1701; }
+        rg_step(cast(x, i32) % 3, 3, 0, 0.001, 0, 0.0);
+        out0 = rg_phase[0] + rg_phase[1] + rg_frequency[2];
+    }
+}
