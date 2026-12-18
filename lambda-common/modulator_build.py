@@ -53,7 +53,8 @@ KNOB = ("knob",)
 
 def build_document(project: dict, binary: bytes, profile: dict, outputs: int,
                    labels: list[str] | None = None, wiring: list[tuple] | None = None,
-                   native: bool = False, compact: bool = False) -> dict:
+                   native: bool = False, compact: bool = False,
+                   row_height: int = ROW_HEIGHT) -> dict:
     """`wiring` has one entry per Nitro input, in declared order: KNOB (the Offset
     knob), ("transport", outport) or ("note",). Default: one Offset knob.
     `native` selects the host's native ABI for double and note-event ports.
@@ -122,7 +123,7 @@ def build_document(project: dict, binary: bytes, profile: dict, outputs: int,
         source["fields"]["settings#6194"]["value"] = m.settings(0, 0, [m.connection(core, pending, i)])
         names.append(name_value)
         sources.append(source)
-        y = i * ROW_HEIGHT
+        y = i * row_height
         if compact:
             arrow = m.panel_item(1717, "mapping_source_panel_item", source, pending, {
                 "attribute_id#11012": v("Byte", 255), "title#6241": v("String", ""),
@@ -133,15 +134,15 @@ def build_document(project: dict, binary: bytes, profile: dict, outputs: int,
         text = m.panel_item(1762, "text_field_panel_item", name_value, pending, {
             "multiline#6402": v("Bool", False), "horizontal_alignment#6684": v("Byte", 0),
             "style#6685": v("Byte", 0)})
-        text["fields"]["layout_settings#6226"] = v("Object", m.layout(0, y, 12, ROW_HEIGHT))
+        text["fields"]["layout_settings#6226"] = v("Object", m.layout(0, y, 12, row_height))
         arrow = m.panel_item(1717, "mapping_source_panel_item", source, pending, {
             "attribute_id#11012": v("Byte", 255), "title#6241": v("String", ""),
             "filename#6258": v("String", "")})
-        arrow["fields"]["layout_settings#6226"] = v("Object", m.layout(12, y, 5, ROW_HEIGHT))
+        arrow["fields"]["layout_settings#6226"] = v("Object", m.layout(12, y, 5, row_height))
         items += [{"Object": text}, {"Object": arrow}]
 
     # Offset label and knob under the arrows (only when wired).
-    y = outputs * ROW_HEIGHT
+    y = outputs * row_height
     if has_knob and compact:
         raise ValueError("compact layout has no room for the Offset knob")
     if has_knob:
