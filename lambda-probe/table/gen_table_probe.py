@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes probe.nitro for the table-size probe.
 
-Two constant tables of N entries each: a float ramp (the knob reads it back, so a
+Two constant tables of N entries each: a float ramp (the knob reads it back as -1 to +1, so a
 truncated or zeroed table shows as a flat output) and an integer table of pseudo-random
 values that the core checks itself against a hash computed here (a mismatch shows on
 the second output). Usage: gen_table_probe.py N > probe.nitro
@@ -25,7 +25,8 @@ def source(n: int) -> str:
     ramp_text = ", ".join(f"{x:.7f}" for x in ramp)
     data_text = ", ".join(str(x) for x in data)
     return f"""// Probe: can a Nitro core hold {2 * n} constant table values?
-// Out 1 reads the float ramp table at the Offset knob position: it should follow the knob 0 to 1.
+// Out 1 reads the float ramp table at the Offset knob position and returns -1 to +1, so it follows the knob
+// (-100% to +100%) one to one.
 // Out 2 is 0 while the core hashes the integer table, 1 if it matches, 0.25 if it does not.
 // Out 3 is how far through the hash it is.
 component lambda_probe_table_{n}
@@ -58,7 +59,7 @@ component lambda_probe_table_{n}
 
         f32 knob = fmin(1.0, fmax(0.0, 0.5 + 0.5 * offset));
         i32 index = cast(knob * {float(n - 1)}, i32);
-        out0 = ramp[index];
+        out0 = 2.0 * ramp[index] - 1.0;
         out1 = verdict;
         out2 = cast(position, f32) / {float(n)};
     }}

@@ -48,10 +48,10 @@ Load them one at a time, lowest first, and note what happens: does Bitwig crash,
 
 Can a Nitro core hold the constant tables a port needs? Tides 2 carries about 14,900 table values. The compiler takes 64,000 in about a second; these probes ask whether **Bitwig loads** a modulator that size. Each core holds two tables, a float ramp and an integer table (the 4k build has 2 x 2,000 values, the 16k build 2 x 8,000, the 64k build 2 x 32,000). `gen_table_probe.py` writes `probe.nitro` for any size.
 
-- **Ramp:** map this arrow to a parameter that starts at its minimum, then turn Offset from its minimum to its maximum. The parameter should rise smoothly from 0 to its full range. A flat or stuck output means the table did not arrive.
+- **Ramp:** bipolar, -1 to +1, so it follows the Offset knob (-100% to +100%) one to one. Map this arrow at 100% to a parameter and turn Offset from its minimum to its maximum: the parameter should move smoothly from below its base to above it, and sit at its base with Offset centred. A flat or stuck output means the table did not arrive.
 - **Hash:** the core hashes the integer table, 128 entries per frame, then shows 1 if the hash matches the value computed at build time, or 0.25 if it does not. It reads 0 while still working.
 - **Done:** how far through the hash the core is, 0 to 1.
 
 Test each build twice: load it fresh, then **save, close Bitwig fully, reopen** and look at Hash again. The gate warns (NITRO007) that state arrays may not be initialised in a predictable order when a project is recalled, and a failed hash after reopening would show that.
 
-SHA-256: 4k `24ead9ec...d4451`, 16k `2b4760b5...f5b6`, 64k `28ef7da6...5e8`.
+SHA-256 (bipolar Ramp): 4k `c678dfaf...e151`, 16k `ac6abab8...b237`, 64k `5acba6da...da0a`.

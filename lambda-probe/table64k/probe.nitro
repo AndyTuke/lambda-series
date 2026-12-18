@@ -1,5 +1,6 @@
 // Probe: can a Nitro core hold 64000 constant table values?
-// Out 1 reads the float ramp table at the Offset knob position: it should follow the knob 0 to 1.
+// Out 1 reads the float ramp table at the Offset knob position and returns -1 to +1, so it follows the knob
+// (-100% to +100%) one to one.
 // Out 2 is 0 while the core hashes the integer table, 1 if it matches, 0.25 if it does not.
 // Out 3 is how far through the hash it is.
 component lambda_probe_table_32000
@@ -32,7 +33,7 @@ component lambda_probe_table_32000
 
         f32 knob = fmin(1.0, fmax(0.0, 0.5 + 0.5 * offset));
         i32 index = cast(knob * 31999.0, i32);
-        out0 = ramp[index];
+        out0 = 2.0 * ramp[index] - 1.0;
         out1 = verdict;
         out2 = cast(position, f32) / 32000.0;
     }
