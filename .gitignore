@@ -10,3 +10,5 @@ CMakeUserPresets.json
 *.bwmodule
 local/
 .venv/
+__pycache__/
+*.pyc
