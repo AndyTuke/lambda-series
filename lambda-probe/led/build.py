@@ -9,7 +9,7 @@ a 48 x 90 pop-out window with a full-window background picture, the Offset knob 
            for positive and red for negative, transparent outside the LED. Over the background
            picture: does the picture show around them? Is a full-window SVG drawn?
   native   Probe LED Builtin: Bitwig's own LED item (1723) bound to a value_led_atom (189) fed
-           from each output, and eight LEDs with colour indices 0 to 14. The atom's fields and
+           from each output, and thirteen LEDs with colour indices 0 to 12 (14 is not a colour). The atom's fields and
            types are guesses from the codec's names list (value#477).
   styles   Probe Cycle Styles: a three-way Mode with an LED that changes colour (green, amber,
            red pictures, one shown per Mode value), then button groups (1712) with
@@ -128,9 +128,10 @@ def make_extend(variant):
             label("Built-in: out 1 to 4", (2, 5, 44, 3))
             for i, atom in enumerate(atoms):
                 led(atom, (3 + i * 11, 8, 6, 6), 6)
-            label("Colours 0 2 4 ... 14 (gate)", (2, 17, 44, 3))
-            for i in range(8):
-                led(atoms[3], (2 + i * 6, 20, 4, 4), i * 2)
+            # Colour is an enum (display_color): 14 is "unknown enum value"; 0 to 12 even loaded.
+            label("Colours 0-6, then 7-12 (gate)", (2, 17, 44, 3))
+            for i in range(13):
+                led(atoms[3], (2 + (i % 7) * 6, 20 + (i // 7) * 5, 4, 4), i)
         else:
             mode = selector.mode_choice()
             children.insert(0, {"Object": mode})
