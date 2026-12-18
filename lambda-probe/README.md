@@ -55,3 +55,7 @@ Can a Nitro core hold the constant tables a port needs? Tides 2 carries about 14
 Test each build twice: load it fresh, then **save, close Bitwig fully, reopen** and look at Hash again. The gate warns (NITRO007) that state arrays may not be initialised in a predictable order when a project is recalled, and a failed hash after reopening would show that.
 
 SHA-256 (bipolar Ramp): 4k `c678dfaf...e151`, 16k `ac6abab8...b237`, 64k `5acba6da...da0a`.
+
+## Process-rate probe: Probe Rate
+
+On 6.1.10 the 16k table probe took a few seconds to finish hashing 8,000 entries at 128 per call, which suggests a modulator's `process` runs far less often than once per audio frame. **Probe Rate** measures it: each call it works out how many audio frames passed since the last call (beat position moved, divided by beats per frame). **Play the transport.** Map the three arrows to parameters and read which one is not stuck at full or empty: F256 shows frames per call / 256, F4096 shows it / 4096, F64k shows it / 65536. For example, 512 frames per call gives F256 = full, F4096 = 0.125, F64k = 0.008.

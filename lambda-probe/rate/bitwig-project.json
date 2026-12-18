@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "projectId": "lambda.probe-rate",
+  "name": "Probe Rate",
+  "surface": "modulator",
+  "target": {
+    "bitwigVersion": "6.1.10",
+    "platform": "windows-x86_64"
+  },
+  "identity": {
+    "uuid": "29624340-0ae6-453b-ae80-2bfe9ad15c9a",
+    "creator": "lambda-series",
+    "category": "Math"
+  },
+  "presentation": {
+    "type": "modulator",
+    "description": "Probe: how many audio frames pass between calls of a modulator's process (play the transport)."
+  },
+  "sources": {
+    "nitro": [
+      "probe.nitro"
+    ]
+  },
+  "adapter": {
+    "type": "external-builder",
+    "argv": [
+      "python",
+      "{workspace}/build.py",
+      "--output",
+      "{output}"
+    ]
+  },
+  "output": {
+    "path": "build/windows-6.1.10/Probe Rate.bwmodulator",
+    "libraryPath": "My Modulators/Probe Rate.bwmodulator"
+  },
+  "preflight": {
+    "profile": "source-document"
+  }
+}

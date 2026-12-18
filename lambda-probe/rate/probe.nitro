@@ -1,0 +1,28 @@
+// Probe: how often does a modulator's process run?
+// Each call, the beat position has moved on by (frames per call) x (beats per frame), so
+// dividing the move by beats_per_frame gives the number of audio frames since the last call.
+// Needs the transport playing. If process ran once per frame, the answer would be 1.
+component lambda_probe_rate
+{
+    audio_inport f64 beat_time;
+    audio_inport f32 beats_per_frame;
+
+    audio_outport f32 out0;   // frames per call / 256, clamped to 1
+    audio_outport f32 out1;   // frames per call / 4096, clamped to 1
+    audio_outport f32 out2;   // frames per call / 65536, clamped to 1
+
+    f64 last_beat = 0.0;
+    f32 frames = 0.0;
+
+    process
+    {
+        f64 step = cast(beats_per_frame, f64);
+        f64 delta = beat_time - last_beat;
+        last_beat = beat_time;
+        if (step > 0.0 && delta > 0.0) { frames = cast(delta / step, f32); }
+
+        out0 = fmin(1.0, frames / 256.0);
+        out1 = fmin(1.0, frames / 4096.0);
+        out2 = fmin(1.0, frames / 65536.0);
+    }
+}
