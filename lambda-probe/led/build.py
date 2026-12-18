@@ -13,6 +13,8 @@ a 48 x 90 pop-out window with a full-window background picture, the Offset knob 
            size, each in a 12 x 12 rect (and one 20 x 8).
   button   Probe LED Button: a clean mock-up of LED buttons (A to E) on a 48 x 60 plate whose
            background uses 4 viewBox units per grid unit and outlines every control's rect.
+  click    Probe LED Click: round LED buttons in the clones' style, the LED drawn over or under
+           a popup, on a drawn plate; and popups 3, 2 and 6 alone, to see if one click steps.
   native   Probe LED Builtin: Bitwig's own LED item (1723) bound to a value_led_atom (189) fed
            from each output, and thirteen LEDs with colour indices 0 to 12 (14 is not a colour). The atom's fields and
            types are guesses from the codec's names list (value#477).
@@ -63,7 +65,7 @@ def make_extend(variant):
     def extend(body, main, items, pending, control, core, **_):
         children = body["fields"]["child_components#173"]["value"]
         window, expressions = [], []
-        size = {"w": WIDTH, "h": 60 if variant == "button" else HEIGHT}
+        size = {"w": WIDTH, "h": 60 if variant in ("button", "click") else HEIGHT}
 
         def place(cid, name, model, rect, fields=None):
             item = m.panel_item(cid, name, model, pending, fields or {})
@@ -109,7 +111,69 @@ def make_extend(variant):
             "label_color#7056": v("Int16", 6), "pie_color#7057": v("Int16", 6),
             "show_value_popup#10569": v("Bool", True), "show_value_popup_above#12359": v("Bool", False)})
 
-        if variant == "button":
+        if variant == "click":
+            # Andy: "an LED which you click on, and the graphic beneath", as on the clones: a round
+            # LED button whose ring lights in the setting's colour, the legend printed in the same
+            # colours. Buttons 1 and 2 draw the LED on top of a popup (does the click reach the
+            # popup, and does one click step?); button 3 draws it under a plain-text popup, so
+            # the name shows in the ring (fallback). The plate is a drawing, which fills exactly.
+            mode = selector.mode_choice()
+            children.insert(0, {"Object": mode})
+            window.clear()
+            px = 4
+            place(5517, "", drawing((HERE / "plate.sksl").read_text(encoding="utf-8")), (0, 0, size["w"], size["h"]))
+
+            def svg_text(rect, parts, size_px=7):
+                """parts: [(text, colour)], spread evenly across the rect, centred."""
+                x, y, bw, bh = rect
+                step = bw * px / len(parts)
+                spans = "".join(f'<text x="{step * (i + 0.5)}" y="{bh * px * 0.7}" fill="{c}" '
+                                f'font-size="{size_px}" font-family="sans-serif" text-anchor="middle">{t}</text>'
+                                for i, (t, c) in enumerate(parts))
+                image(f'<svg {NS} viewBox="0 0 {bw * px} {bh * px}">{spans}</svg>', rect)
+
+            def popup(rect, style):
+                place(1714, "popup_chooser_panel_item", mode, rect, {
+                    "attribute_id#11012": v("Int16", 457), "title#6241": v("String", ""),
+                    "label_style#6262": v("Byte", 0), "style#6266": v("Byte", style),
+                    "color#7528": v("Int16", 6)})
+
+            def ring(rect):
+                x, y, bw, bh = rect
+                c, r = bw * px / 2, bw * px * 0.36
+                vb = f'viewBox="0 0 {bw * px} {bh * px}"'
+                image(f'<svg {NS} {vb}><circle cx="{c}" cy="{c}" r="{r}" fill="#26272b" stroke="#55575C" '
+                      f'stroke-width="3"/></svg>', rect)
+                for i, colour in enumerate(COLOURS):
+                    lit = image(f'<svg {NS} {vb}><circle cx="{c}" cy="{c}" r="{r + 2}" fill="none" '
+                                f'stroke="{colour}" stroke-opacity="0.3" stroke-width="5"/><circle cx="{c}" '
+                                f'cy="{c}" r="{r}" fill="#26272b" stroke="{colour}" stroke-width="3"/></svg>', rect)
+                    shown_when(lit, f"MODE == {i}", i == 0)
+
+            legend = [("AD", COLOURS[0]), ("LOOP", COLOURS[1]), ("AR", COLOURS[2])]
+            svg_text((4, 1, 40, 4), [("CLICK THE LED", "#C8C8C8")], 9)
+            for n, x in enumerate((2, 18, 34)):
+                svg_text((x - 1, 6, 14, 4), legend)
+                rect = (x + 1, 10, 10, 10)
+                if n < 2:
+                    popup(rect, 3 if n == 0 else 2)   # under the LED
+                    ring(rect)
+                else:
+                    ring(rect)
+                    popup(rect, 3)                    # over the LED: its name shows in the ring
+                svg_text((x - 1, 21, 14, 3), [(("LED over popup 3", "LED over popup 2",
+                                                "name in ring")[n], "#8A8C92")], 5)
+            svg_text((2, 27, 44, 3), [("Reference: does ONE click step?", "#C8C8C8")], 7)
+            for x, style in ((2, 3), (18, 2), (33, 6)):
+                popup((x, 31, 13, 3), style)
+            svg_text((2, 34, 44, 3), [("popup 3", "#8A8C92"), ("popup 2", "#8A8C92"),
+                                      ("stepper", "#8A8C92")], 6)
+            place(1687, "knob_panel_item", control, (20, 50, 8, 6), {
+                "attribute_id#11012": v("Byte", 255), "title#6241": v("String", ""),
+                "knob_size#6223": v("Byte", 1), "knob_style#7055": v("Byte", 3),
+                "label_color#7056": v("Int16", 6), "pie_color#7057": v("Int16", 6),
+                "show_value_popup#10569": v("Bool", True), "show_value_popup_above#12359": v("Bool", False)})
+        elif variant == "button":
             # Probe SVG Size: an image is drawn at its viewBox size in pixels (width and height
             # are ignored), and a grid unit is about 4 px. So this window's background uses
             # PX = 4 viewBox units per grid unit and outlines every control's rect: if the

@@ -1,0 +1,11 @@
+// Panel plate: the dark grey panel colour with a light edge. A drawing fills its rect exactly,
+// which a large SVG did not (Probe LED Button). The input is unused.
+uniform float4 audioLow;
+
+half4 main(float2 fragCoord) {
+    float2 size = iResolution.xy;
+    float3 colour = float3(0.118, 0.122, 0.133);  // #1E1F22
+    if (fragCoord.x < 1.5 || fragCoord.y < 1.5 || fragCoord.x > size.x - 1.5 || fragCoord.y > size.y - 1.5)
+        colour = float3(0.54, 0.55, 0.57);         // #8A8C92
+    return half4(half3(colour), 1.0);
+}
