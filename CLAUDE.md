@@ -10,7 +10,8 @@ These rules were first written by Claude in the scaffold commit (b0eca00), not c
 third_party/eurorack  Pinned upstream DSP (submodule). Never edited. The reference for every port.
 tools/                panel_holes.py (control positions from upstream panel drawings).
 tests/scripts/        Static checks (run by the pre-commit hook).
-docs/                 modules.md (per-module notes), design-future.md, workflow-pace.md.
+docs/                 modules.md (per-module notes), nitro-notes.md (Patchbay, toolchain and
+                      research findings: read before #18), design-future.md, workflow-pace.md.
 ```
 
 To come with the first device: the Nitro toolchain (from Polarity's Device Blueprints, github.com/polarity/bitwig-devices-blueprint) and one folder per device, `lambda-<module>/` (Nitro DSP, panel, build script, reference checks against the upstream C++).

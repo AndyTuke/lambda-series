@@ -1,0 +1,49 @@
+# Nitro and Patchbay notes
+
+Research findings from 2026-12-18, for building λ-series devices. Check versions again before relying on them; everything here is pre-release and moves fast.
+
+## Andy's setup
+
+- Windows x64, Bitwig Studio **6.1.10**. Claude Code in VS Code on the same PC.
+- Patchbay Mod Loader `BML-0.36.0-dev.17-windows` unzipped at `D:\Patchbay\BML-0.36.0-dev.17-windows` (`bml-ui.cmd` starts it). Not run yet.
+- Map pack `patchbay-map-windows-6.1.10-2.0.0-dev.15.zip` downloaded to `D:\Patchbay\downloads`; being installed (Import Map... in the Patchbay window, or the documented on-disk layout).
+
+## Patchbay (github.com/shaboogen-dev/Patchbay)
+
+- By shaboogen, MIT, pre-release for testers, not affiliated with Bitwig. Patches Bitwig in memory at launch; Bitwig's files on disk are untouched. Bitwig must be started from the Patchbay window for mods to load.
+- The 0.36.0-dev.17 release supports Bitwig up to 6.1.7. **6.1.10 needs the separate map pack** from the "Maps" release (tested on Windows 11 there; Linux and macOS offline only).
+- Ten frameworks, all by shaboogen. We use **Framework: Nitro Devices** (mod ID `custom-device-registrar`, called Custom Nitro Registration in older releases). It registers every `.bwdevice`, `.bwmodulator` and `.bwmodule` in the folders listed under **Tools -> Device Folders**; they then appear in Bitwig's browser like native devices. Two files with the same UUID: first wins; a UUID Bitwig already has is not registered.
+
+## Toolchain: Polarity's Device Blueprints (github.com/polarity/bitwig-devices-blueprint)
+
+- Our base. Licensed: Nitro AST tools MIT; document codec and Nitro bridge **GPL-3.0-only** (fine with our AGPLv3; keep their notices if copied in).
+- Three parts per device: DSP in a `.nitro` file, panel as an SkSL shader, parameters and wiring in a Python document builder. The build compiles with the Nitro compiler from Andy's own Bitwig install (no keys or donor devices).
+- Needs Python 3.12 x64, Rust 1.85+ (edition 2024), a JDK 17+ with `javac`.
+- Build targets shipped: Windows x64 6.1.3 and 6.1.7, Linux x64 6.1.7. **No 6.1.10 profile yet**: adding a Windows 6.1.10 compiler profile (JAR hashes for `bin\bitwig.jar` and `bin\libs.jar`) is part of backlog #18.
+- Bitwig 6.1.7 and later require compressed Nitro code in device files.
+- The 6.1.3 semantic compiler also needs `Library\nitro-std` and `Library\nitro-image` beside `bin`; check whether 6.1.10 needs the same.
+- Modulators: use `scripts/modulator_preflight.py`; the main slot is 17 x 17 grid units with the mapping button; test the actual mapping in Bitwig.
+- Known traps (AUTHORING.md): Nitro `mix()` and `clamp()`; read a port once into a local and fan it out; at most 30 audio inports and 3 audio outports per core; feed a drawing a four-lane `f32<4>` output, never a scalar; saved values can come back as defaults after a cold restart, so test recall after a full restart; keep one Nitro core where possible.
+- AGENTS.md is written for coding agents: give each new device a fresh UUID and name; keep Nitro declarations, graph connections, panel bindings and the manifest's preflight contract in sync; run preflight after each change.
+
+## Polarity's devices (github.com/polarity/bitwig-devices)
+
+**No licence: read it for ideas, do not copy code** until Polarity adds a licence or gives permission (Andy has asked him; reply pending).
+
+- **Key Quantizer** (modulator): the model for our modulators. Compact 17 x 17 slot (name, Input knob, mapping arrow) plus a separate native **Detail** panel (35 x 53) for the full controls, opened through the root's `detail_panel` reference. POLY (per-voice) on by default.
+- **Gesture Loop** (modulator): persistent state in native `data_array_component` pages; cold-recall testing approach in `docs/COLD-RECALL-TESTING.md`.
+- **Step Sequencer**: host clock from `value_inport bool transport_playing`, `audio_inport f64 beat_time` and `audio_inport f32 beats_per_frame`. This is what our Host tempo clock source needs.
+- **Chord Arp**: note input via `event_inport NoteEvent` (`NOTE_ON`, `NOTE_OFF`, `key`, `v`). This is what our Notes clock source needs.
+- Release tooling worth copying in spirit: offline device matrix, cold-recall preflight, distribution catalog check, Patchbay Launcher packaging, controlled host test procedure (`docs/BITWIG-TESTING.md`).
+- His 6.1.10 builds were made and tested on Apple Silicon; Windows 6.1.10 untested. He built macOS variants on Windows by running the macOS compiler JARs under Windows Java.
+
+## Open questions
+
+- **Multiple outputs.** Every modulator seen so far has one mapping arrow. Tides 2 has 4 outputs, Marbles 7, Stages 6. Prototype this first in #19 (options: one modulator per output, a channel select, or several outputs if Nitro allows). Asked Polarity.
+- Whether a modulator can receive notes and the beat position the way Note FX devices do.
+
+## Other references
+
+- **Macro 24** (github.com/mindbpsytrance-ctrl/macro-24): Plaits ported to a native Nitro device on top of the blueprint, checked sample by sample against the upstream C++. The model for our "port, then prove" approach. Linux 6.1.7 only. Fast-math drift of -30 to -50 dB after seconds on chaotic patches.
+- **bitwig-nitro-tools** (blakebratcher): decrypts and decompiles Bitwig's own modules. Grey area under Bitwig's terms: do not use it, and never commit decompiled code or keys.
+- zezic/bitwig-device-hacks: archived 2017 MathX modulator hack, historical only.
