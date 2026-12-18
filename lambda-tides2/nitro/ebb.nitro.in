@@ -1,0 +1,153 @@
+// λ Ebb: the modulator core. Assembled into device/ebb.nitro by device/build.py (tools/assemble.py);
+// edit this template and the .nitrofrag parts, never the assembled file.
+//
+// The slope generator is the checked port of Tides 2 (Emilie Gillet, MIT). The glue here does
+// what the hardware's front end does: it turns the knobs into the generator's parameters, makes
+// the gate from incoming notes, and scales the outputs from volts to Bitwig's -1..+1.
+//
+// Version 1: Low and Medium ranges, free-running clock, gate from notes (or off).
+component lambda_ebb
+{
+    // Inputs, in the order the builder wires them (device/build.py, INPUTS).
+    audio_inport f32 frequency = 0.0;     // semitones from the range's root, -48 to +48
+    audio_inport f32 shape = 0.5;         // 0 to 1, front-panel taper applied here
+    audio_inport f32 slope = 0.5;         // 0 to 1
+    audio_inport f32 smoothness = 0.5;    // 0 to 1, centre = neither filter nor fold
+    audio_inport f32 shift = 0.5;         // 0 to 1, centre = no shift
+    value_inport i32 range_mode = 1;      // 0 Low, 1 Medium ("range" is a Nitro keyword)
+    value_inport i32 ramp_mode = 1;       // 0 AD, 1 Looping, 2 AR
+    value_inport i32 output_mode = 0;     // 0 Gates, 1 Amplitude, 2 Slope/Phase, 3 Frequency
+    value_inport i32 gate_source = 1;     // 0 Off, 1 Notes
+
+    audio_outport f32 out1;
+    audio_outport f32 out2;
+    audio_outport f32 out3;
+    audio_outport f32 out4;
+
+    i32 state_magic = 0;
+
+    // Note gate: keys held, and a note-on seen since the last frame (each note retriggers).
+    i32 ebb_held = 0;
+    i32 ebb_note_on = 0;
+    i32 ebb_gate_high = 0;
+    // Free mode idles until the first gate when the gate source is Notes.
+    i32 ebb_started = 0;
+    i32 ebb_last_output_mode = -1;
+
+    // The Shape knob's taper (cv_reader.cc kShapeBreakpoints): the ends travel far, the middle
+    // three quarters of the knob covers 0.26 to 0.74.
+    f32[10] ebb_shape_breakpoints = [0.0, 0.26, 0.34, 0.42, 0.5, 0.58, 0.66, 0.74, 1.0, 1.0];
+
+    //@include tables.nitrofrag
+    //@include ramp_generator.nitrofrag
+    //@include ramp_shaper.nitrofrag
+    //@include slope_generator.nitrofrag
+
+    event_inport NoteEvent note_thru
+    {
+        if (note_thru.type == note_thru.NOTE_ON && note_thru.v > 0.0)
+        {
+            ebb_held = ebb_held + 1;
+            ebb_note_on = 1;
+        }
+        else if (note_thru.type == note_thru.NOTE_OFF || note_thru.type == note_thru.NOTE_ON)
+        {
+            if (ebb_held > 0) { ebb_held = ebb_held - 1; }
+        }
+    }
+
+    // stmlib SemitonesToRatio, with the same two tables.
+    f32 ebb_semitones_to_ratio(f32 semitones)
+    {
+        f32 pitch = semitones + 128.0;
+        i32 whole = cast(pitch, i32);
+        f32 fraction = pitch - cast(whole, f32);
+        return lut_pitch_ratio_high[whole] * lut_pitch_ratio_low[cast(fraction * 256.0, i32)];
+    }
+
+    f32 ebb_shape_taper(f32 x)
+    {
+        f32 index = fmin(fmax(x, 0.0), 1.0) * 8.0;
+        i32 whole = cast(index, i32);
+        f32 fraction = index - cast(whole, f32);
+        f32 a = ebb_shape_breakpoints[whole];
+        f32 b = ebb_shape_breakpoints[whole + 1];
+        return a + (b - a) * fraction;
+    }
+
+    process
+    {
+        if (state_magic != 1701)
+        {
+            sg_init();
+            state_magic = 1701;
+        }
+
+        // Read every port once.
+        f32 knob_frequency = frequency;
+        f32 knob_shape = shape;
+        f32 knob_slope = slope;
+        f32 knob_smoothness = smoothness;
+        f32 knob_shift = shift;
+        i32 sel_range = range_mode;
+        i32 sel_ramp = ramp_mode;
+        i32 sel_output = output_mode;
+        i32 sel_gate = gate_source;
+        if (sel_range < 0 || sel_range > 1) { sel_range = 1; }
+        if (sel_ramp < 0 || sel_ramp > 2) { sel_ramp = 1; }
+        if (sel_output < 0 || sel_output > 3) { sel_output = 0; }
+
+        // The firmware resets the smoothing filter when the output mode changes.
+        if (sel_output != ebb_last_output_mode)
+        {
+            sg_reset();
+            ebb_last_output_mode = sel_output;
+        }
+
+        // Gate flags as stmlib ExtractGateFlags makes them: 1 high, 2 rising, 4 falling.
+        // A note-on while a key is already held retriggers (a rising edge on a high gate).
+        i32 gate_now = 0;
+        if (sel_gate == 1 && ebb_held > 0) { gate_now = 1; }
+        i32 flags = 0;
+        if (gate_now == 1)
+        {
+            flags = 1;
+            if (ebb_gate_high == 0 || ebb_note_on == 1) { flags = 3; }
+        }
+        else if (ebb_gate_high == 1)
+        {
+            flags = 4;
+        }
+        ebb_gate_high = gate_now;
+        ebb_note_on = 0;
+        if (sel_gate == 0 || (flags & 2) != 0) { ebb_started = 1; }
+
+        // Frequency in cycles per sample: the range's root times the knob's transposition,
+        // at Bitwig's sample rate (the hardware's half-rate doubling does not apply here).
+        f32 root = 2.0;
+        if (sel_range == 0) { root = 0.125; }
+        f32 semitones = fmin(fmax(knob_frequency, -48.0), 48.0);
+        f32 f0 = root * ebb_semitones_to_ratio(semitones) / cast(EC.samplerate, f32);
+
+        f32 scale = 0.125;
+        if (sel_ramp == 1) { scale = 0.2; }
+
+        if (ebb_started == 1)
+        {
+            sg_render(sel_ramp, sel_output, f0, fmin(fmax(knob_slope, 0.0), 1.0),
+                      ebb_shape_taper(knob_shape), fmin(fmax(knob_smoothness, 0.0), 1.0),
+                      fmin(fmax(knob_shift, 0.0), 1.0), flags, 0, 0.0);
+            out1 = fmin(fmax(sg_out[0] * scale, -1.0), 1.0);
+            out2 = fmin(fmax(sg_out[1] * scale, -1.0), 1.0);
+            out3 = fmin(fmax(sg_out[2] * scale, -1.0), 1.0);
+            out4 = fmin(fmax(sg_out[3] * scale, -1.0), 1.0);
+        }
+        else
+        {
+            out1 = 0.0;
+            out2 = 0.0;
+            out3 = 0.0;
+            out4 = 0.0;
+        }
+    }
+}

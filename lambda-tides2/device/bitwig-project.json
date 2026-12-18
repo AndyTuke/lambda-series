@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "projectId": "lambda.ebb",
+  "name": "λ Ebb",
+  "surface": "modulator",
+  "target": {
+    "bitwigVersion": "6.1.10",
+    "platform": "windows-x86_64"
+  },
+  "identity": {
+    "uuid": "da4b8589-094a-4123-bbdc-2179564589ab",
+    "creator": "lambda-series",
+    "category": "Math"
+  },
+  "presentation": {
+    "type": "modulator",
+    "description": "Function generator with four related outputs: AD, looping and AR slopes with shape, slope, smoothness and shift. Ported from open-source Eurorack firmware by Emilie Gillet (MIT)."
+  },
+  "sources": {
+    "nitro": [
+      "ebb.nitro"
+    ]
+  },
+  "adapter": {
+    "type": "external-builder",
+    "argv": [
+      "python",
+      "{workspace}/build.py",
+      "--output",
+      "{output}"
+    ]
+  },
+  "output": {
+    "path": "build/windows-6.1.10/λ Ebb.bwmodulator",
+    "libraryPath": "My Modulators/λ Ebb.bwmodulator"
+  },
+  "preflight": {
+    "profile": "source-document"
+  }
+}

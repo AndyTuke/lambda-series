@@ -188,7 +188,10 @@ def build_document(project: dict, binary: bytes, profile: dict, outputs: int,
     return document
 
 
-def build(workspace: Path, outputs: int, output: Path, inputs: Path, **host) -> dict:
+def build(workspace: Path, outputs: int, output: Path, inputs: Path, builder=None, **host) -> dict:
+    """`builder(project, binary, profile, outputs, **host)` makes the document; default
+    build_document. A device with its own panel passes its own."""
+    builder = builder or build_document
     project = project_contracts.load(workspace / "bitwig-project.json")
     config, profile = compiler_profiles.validate_inputs(inputs)
     compiler_profiles.require_target(profile, project["target"])
@@ -199,7 +202,7 @@ def build(workspace: Path, outputs: int, output: Path, inputs: Path, **host) -> 
         stage = Path(temporary)
         ast = stage / "core.nitrobin"
         compiler_profiles.compile_source(source_file, ast, inputs)
-        document = build_document(project, ast.read_bytes(), profile, outputs, **host)
+        document = builder(project, ast.read_bytes(), profile, outputs, **host)
         (stage / "document.json").write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
         artifact = stage / output.name
         subprocess.run([str(parser), "from-json", str(stage / "document.json"), str(artifact)],
@@ -211,7 +214,7 @@ def build(workspace: Path, outputs: int, output: Path, inputs: Path, **host) -> 
             "hostVerified": False}
 
 
-def main(workspace: Path, outputs: int, **host) -> None:
+def main(workspace: Path, outputs: int, builder=None, **host) -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path)
     parser.add_argument("--compiler-inputs", type=Path)
@@ -224,4 +227,4 @@ def main(workspace: Path, outputs: int, **host) -> None:
     target = project["target"]
     inputs = args.compiler_inputs or (BLUEPRINT / "local/host-tools" /
         f"{target['platform']}-bitwig-{target['bitwigVersion']}" / "compiler-inputs.json")
-    print(json.dumps(build(workspace, outputs, output.resolve(), inputs.resolve(), **host)))
+    print(json.dumps(build(workspace, outputs, output.resolve(), inputs.resolve(), builder, **host)))

@@ -17,7 +17,7 @@ Audience: Bitwig modders who know Patchbay. Clear and compact beats decorative.
 
 The Main panel is the performance surface: the knobs that are worth reaching for, the mode selectors that change what the knobs do, and every output arrow. Anything set once and left (clock source, gate source, tempo base, names) goes to the Detail panel.
 
-Follow the hardware: position controls in the same relative order as on the original front panel, compressed to the grid (horizontal scale 70.8 mm = 17 units; vertical is squeezed because the grid is square, so keep order and grouping, not exact distances). Never copy the original artwork or text. The original brand and module name never appear on a panel.
+Follow the hardware: position controls in the same relative order as on the original front panel, compressed to the grid (horizontal scale: panel width = 17 units; vertical is squeezed because the grid is square, so keep order and grouping, not exact distances). Where Andy has allowed it (section 9, D1), copy the knob and button arrangement as exactly as the grid allows, and keep the hardware's left-right symmetry exact. Never copy the original artwork (logo, name, lettering, decoration, the drawing itself); the one exception is the panel symbols under D2, taken from the licensed drawing with attribution. The original brand and module name never appear on a panel.
 
 Standard Main-panel bands, top to bottom, used by every modulator that has them:
 
@@ -48,6 +48,7 @@ A device that has no Clock or no Gate leaves that block empty rather than moving
 | Label | any, one line | Left aligned over a selector, centred beside an arrow |
 | Toggle | 5 x 2 | Not used yet |
 | Display (shader or `f32<4>` output) | any | Costs DSP; only on Andy's request |
+| Symbol image (`image_panel_item`, class 1719) | 1 unit per symbol, in a strip | Exists in the document format (`svg_data`, `color`, `scale`, `opacity` fields); **untested**. Not built until the image probe in docs/ui/lambda-ebb.md section 5 passes. A panel must be complete without its symbols |
 
 ## 5. Colour
 
@@ -81,3 +82,11 @@ Value checks use the number shown (mapping amount, knob value popup), not the co
 ## 8. Open items
 
 - Text width per grid unit, knob minimum size, smaller Detail panel sizes, popup minimum height, colour indices: all untested; each has a probe described above or in the device spec.
+- Whether a panel can show an SVG symbol (image item), and whether an image can sit under a knob: probe in docs/ui/lambda-ebb.md section 5.
+
+## 9. Decision log
+
+| Id | Date | Decision | Who, and why | Scope |
+|---|---|---|---|---|
+| D1 | 2026-12-18 | Copy the original's knob and button layout as exactly as Bitwig's grid allows, with the same plain function words as labels (Frequency, Shape, Slope, Smoothness, Shift). The CV jacks and attenuverters are not drawn (a jack plus attenuverter is a modulation destination: the user maps a Bitwig modulation arrow onto the knob); the outputs are the arrows. | Andy: "There are multiple Tides clones available on the Eurorack market, with the exact panel layout and labelling as the original, just with a different name", so the layout itself may be copied. | λ Ebb. The same reasoning applies to any module with clones on the market; confirm with Andy per module. Still out: upstream names and brand on panels, names and IDs; the drawing, logo and lettering |
+| D2 | 2026-12-18 | Copy the original's panel symbols (the small pictograms for range, output mode, ramp mode and the knob scales). Taken only from the CC-BY-SA 3.0 panel drawing in `third_party/eurorack/<module>/hardware_design/panel/`, never traced from a manual picture or photo. Derived symbol files stay CC-BY-SA 3.0 and are marked so; attribution "Panel symbols adapted from the Tides 2 panel design by Emilie Gillet (Mutable Instruments), CC-BY-SA 3.0" goes in the repo's licence notes, not on the panel. | Andy: the symbols are "quite intrinsic to the idea". Licence checked by the main session (third_party/eurorack/README.md: "Hardware: cc-by-sa-3.0"). | Replaces the blanket "never copy upstream artwork" rule for these symbols only. Logo, module name, wordmark, lettering (including the output digits) and decorative bands stay out. Waits on the image probe |
