@@ -1,34 +1,26 @@
 # λ-series: working rules
 
-These rules were first written by Claude in the scaffold commit (b0eca00), not chosen by the project owner. On 2026-12-17 the owner was walked through them and agreed to keep them, and asked that the working practices of the mu family be replicated here. 
+These rules were first written by Claude in the scaffold commit (b0eca00), not chosen by the project owner. On 2026-12-17 the owner was walked through them and agreed to keep them, and asked that the working practices of the mu family be replicated here. On 2026-12-18 Andy refocused the project: it is now fully a Bitwig mod (native Nitro devices loaded through Patchbay), and the JUCE plugins were removed (kept on the `archive/juce-v0.1.0` branch).
 
 **Roles (Andy, 2026-12-17):** Andy is the idea generator; Claude is the technical lead and makes the technical decisions. Recommend one option with a short reason. Ask Andy only about product, scope, money, licensing or changes to his machine.
 
 ## Layout
 
 ```
-lambda-core/      lambda::Module interface + RateBlockAdapter. No JUCE.
-lambda-shell/     The JUCE shell (ModuleProcessor) and the plugin-target function. JUCE lives only here.
-lambda-<module>/  One folder per product, as in mu: the module adapter wrapping the upstream DSP
-                  (No JUCE), its smoke test, plugin.cc and the plugin target. Folders and source
-                  files use the upstream names for now; plugin and bundle names stay original.
-planned/<module>/ README placeholder for each module not built yet.
-third_party/      eurorack (pinned upstream DSP), clap-juce-extensions (pinned). JUCE is NOT vendored.
-tests/scripts/    Static checks (run by the pre-commit hook)
-docs/             workflow-pace.md, design-future.md
+third_party/eurorack  Pinned upstream DSP (submodule). Never edited. The reference for every port.
+tools/                panel_holes.py (control positions from upstream panel drawings).
+tests/scripts/        Static checks (run by the pre-commit hook).
+docs/                 modules.md (per-module notes), design-future.md, workflow-pace.md.
 ```
 
-## Build and test
+To come with the first device: the Nitro toolchain (from Polarity's Device Blueprints, github.com/polarity/bitwig-devices-blueprint) and one folder per device, `lambda-<module>/` (Nitro DSP, panel, build script, reference checks against the upstream C++).
 
-```
-cmake -S . -B build -T ClangCL
-cmake --build build --config Release -- /m      # from the PowerShell tool, never Git Bash
-ctest --test-dir build -C Release --output-on-failure
-```
+## Target
 
-On Windows the upstream DSP does not compile with MSVC, so build with clang-cl (`-T ClangCL`, from the Visual Studio component "C++ Clang tools for Windows"). Git Bash rewrites `/m` into a path, so run builds from the PowerShell tool. Details: the `/build` command ([.claude/commands/build.md](.claude/commands/build.md)).
-
-**JUCE is shared, not vendored** (same as the mu family): set `JUCE_PATH` to the one checkout (`D:\JUCE`). Its version must match [juce-version.txt](juce-version.txt); CMake stops if it does not. Never copy JUCE into this repo. `clap-juce-extensions` is pinned to the same commit mu uses.
+- **Bitwig devices through Patchbay.** Each device is a `.bwdevice`, `.bwmodulator` or `.bwmodule` built from Nitro source and loaded by Patchbay's Framework: Nitro Devices. Bitwig does not load these on its own.
+- **One exact Bitwig version and platform per build target.** Record the target (for example Windows x64, Bitwig 6.1.7) in each device's build manifest. A new Bitwig release is a new target, checked before it is claimed.
+- **Port, then prove.** Each port is checked offline against the upstream C++, sample by sample where the DSP is deterministic (the approach Macro 24 used). Bitwig runs Nitro with fast-math, so allow for small drift and note it.
+- **Keep factory material out of Git:** Bitwig JARs, decompiled code, keys and generated device files (as the Device Blueprints rules say).
 
 ## Working pace (replicated from mu, 2026-12-17)
 
@@ -46,7 +38,7 @@ Keep working through the Open list without asking until a build is worth it or A
 
 ## The backlog
 
-[backlog.md](backlog.md) (Open and On Hold) and [backlog-closed.md](backlog-closed.md) (Closed). **The `backlog-steward` agent (Bob, [.claude/agents/backlog-steward (Bob).md](.claude/agents/backlog-steward%20%28Bob%29.md)) is the only writer of both** (except the one-time seed at creation, and any session started before the agent is loaded, where Claude edits the files by the same rules and runs the check; the mu `backlog-steward` must never be called from here); nothing else edits them directly. Statuses are only `🔴 Open`, `🟡 On Hold`, `✅ Closed`. Open is in recommended development order; On Hold and Closed are highest number first. Review findings go on the item's row, not new rows. Structure is enforced by `pwsh tests/scripts/check-backlog.ps1` (use `-FixTally` instead of hand-editing the tally). `git pull --rebase` before any backlog edit.
+[backlog.md](backlog.md) (Open and On Hold) and [backlog-closed.md](backlog-closed.md) (Closed). **The `backlog-steward` agent (Bob, [.claude/agents/backlog-steward (Bob).md](.claude/agents/backlog-steward%20%28Bob%29.md)) is the only writer of both** (except the one-time seed at creation, and any session where the agent is not available, where Claude edits the files by the same rules and runs the check; the mu `backlog-steward` must never be called from here); nothing else edits them directly. Statuses are only `🔴 Open`, `🟡 On Hold`, `✅ Closed`. Open is in recommended development order; On Hold and Closed are highest number first. Review findings go on the item's row, not new rows. Structure is enforced by `pwsh tests/scripts/check-backlog.ps1` (use `-FixTally` instead of hand-editing the tally). `git pull --rebase` before any backlog edit.
 
 New feature ideas live in [docs/design-future.md](docs/design-future.md). Ask Andy before implementing any of them.
 
@@ -56,22 +48,19 @@ Andy follows the workflow as a conversation between named people. Before a call 
 
 ## Git commit messages
 
-Every commit message has: a subject (with the stage or area), **Issues** (`Closes #N: ...` only when fully signed off, else `Refs #N: ...`, or `Issues closed: none`), and **Version** (`Version: v<project version from CMakeLists.txt>`). End with the attribution line the session provides. See [.claude/commands/commit.md](.claude/commands/commit.md). A pre-commit hook runs the static checks and blocks the commit on failure; never use `--no-verify`. No GitHub Actions workflow runs on push; any added later must be `workflow_dispatch` only.
+Every commit message has: a subject (with the stage or area), **Issues** (`Closes #N: ...` only when fully signed off, else `Refs #N: ...`, or `Issues closed: none`), and **Version** (`Version: v<project version from VERSION>`). End with the attribution line the session provides. See [.claude/commands/commit.md](.claude/commands/commit.md). A pre-commit hook runs the static checks and blocks the commit on failure; never use `--no-verify`. No GitHub Actions workflow runs on push; any added later must be `workflow_dispatch` only.
 
 ## Rules
 
-- `third_party/eurorack` is a pinned submodule. Never edit it. Fix upstream problems with CMake flags (for example the forced `-include cstdio` for Plaits, `_USE_MATH_DEFINES` on Windows), not patches.
-- Desktop builds of upstream code need the `TEST` define. It is set on `lambda_stmlib` as PUBLIC.
-- **Licence: AGPLv3** (Andy, 2026-12-17: no paid JUCE licence, so JUCE is used under AGPLv3 and the whole project is AGPLv3; see [LICENSE](LICENSE)). Source must be available to anyone who receives a binary. Upstream MIT code is compatible. The GPLv3 modules (Edges, Grids, Branches) are now allowed licence-wise but need porting off `avrlib`; keep their notices. Do not copy or build upstream `test/` folders (not needed). Hardware designs are CC-BY-SA-3.0: credit them and read docs/modules.md before modelling a circuit.
-- `lambda-core` and the module code in every `lambda-<module>` folder stay JUCE-free. JUCE only goes in `lambda-shell/` and each product's `plugin.cc` (enforced by `check-boundaries.ps1`).
-- Never use "Mutable Instruments" or an upstream module name in a plugin's display name, plugin ID, bundle ID or marketing. Folder names (`lambda-<module>`), source file names and credit lines may name the original; Andy (2026-12-17): "we will go with the MI names until we think of our own", so the working titles stay in the plugins until he picks names (enforced for the plugin CMake by `check-boundaries.ps1`). Anything shipped needs real names first.
-- **Panels.** Each product describes its front panel in `lambda-<module>/<module>_panel.cc` (a `lambda::PanelLayout`: positions in mm from the upstream panel drawing, which `tools/panel_holes.py` reads), and the shell's `PanelEditor` puts every control in the same place as on the hardware. Parameters with no hardware control appear in a strip below. A background panel image (Behringer-clone style) is added later behind the same layout; never copy the upstream artwork.
-- Parameter IDs in `ModuleInfo` are stable once released. Never rename them.
-- Every adapter gets a smoke test that checks the audio is finite and audible and the pitch is right.
-- Process code in `Module::process` and the shell's `processBlock` must be real-time safe: no allocation, locks or I/O. All allocation in `prepare`/`prepareToPlay`.
-- Every control that has a CV input on the hardware is a host modulation target (`ParamInfo::modulatable`); modulation outputs go through one function (`ModuleProcessor::sendModOutputs`) so the transport can change.
-- **Clocking** (decided with Andy 2026-12-17): every module that runs to a clock offers the same three sources: **Free** (own rate), **Host tempo** (a note-division setting from `lambda/tempo_sync.h`, locked to the host's beat position in `Transport`, never to a measured rate, so loops, jumps and tempo changes stay locked; runs on at the tempo while stopped; falls back to Free if the host gives no tempo) and **MIDI notes** (each note-on is a clock pulse). Reuse the shared pieces; do not invent a per-module scheme.
-- Bitwig-specific builds (Patchbay/Nitro) are free and as-is, never sold (Andy, 2026-12-17).
+- `third_party/eurorack` is a pinned submodule. Never edit it.
+- **Free and as-is, never sold** (Andy, 2026-12-17). No support promise. Patchbay is not affiliated with Bitwig; say so wherever the devices are offered.
+- **Licence: AGPLv3** (see [LICENSE](LICENSE)). Chosen 2026-12-17 because of JUCE; JUCE is gone, so the choice is open again (backlog). Upstream MIT code is compatible. The GPLv3 modules (Edges, Grids, Branches) need porting off `avrlib` and keep their notices. Hardware designs are CC-BY-SA-3.0: credit them and read docs/modules.md before modelling a circuit. Check the licences of any Device Blueprints tools we copy in (some are GPL-3.0-only).
+- Never use "Mutable Instruments" or an upstream module name in a device's display name, ID or marketing. Folder names (`lambda-<module>`), source file names and credit lines may name the original; Andy (2026-12-17): "we will go with the MI names until we think of our own". Anything released needs real names first.
+- **Panels.** Lay each device's controls out where they are on the hardware panel (positions in mm from the upstream panel drawing, read with `tools/panel_holes.py`), scaled to Bitwig's panel grid. Never copy the upstream artwork.
+- Device UUIDs and stable parameter identifiers are fixed once released. Never change them.
+- Process code must be real-time safe: fixed-size state, no unbounded loops. Initialise every runtime array before it is read.
+- Every control that has a CV input on the hardware is a Bitwig modulation target.
+- **Clocking** (decided with Andy 2026-12-17): every module that runs to a clock offers the same three sources: **Free** (own rate), **Host tempo** (a note division locked to Bitwig's beat position, never to a measured rate, so loops, jumps and tempo changes stay locked; falls back to Free with no tempo) and **Notes** (each note-on is a clock pulse). Use one shared scheme; do not invent a per-module one.
 
 ## Code style (mandatory)
 

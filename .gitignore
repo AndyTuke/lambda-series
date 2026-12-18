@@ -4,3 +4,9 @@ out/
 .vs/
 *.user
 CMakeUserPresets.json
+# Generated devices and local Bitwig compiler inputs (never commit Bitwig's files)
+*.bwdevice
+*.bwmodulator
+*.bwmodule
+local/
+.venv/

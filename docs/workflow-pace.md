@@ -8,13 +8,13 @@ Before any check, test, build, review or agent call, ask: **"Is this really requ
 
 ## Rules
 
-1. **Tests.** During the day run only what is needed to decide the next step: build and run the suite of the part you touched. One full sweep (`ctest --test-dir build -C Release`) at the end of a working session.
+1. **Tests.** During the day run only what is needed to decide the next step: build and check only the device you touched (its preflight and reference check). One full sweep of every device at the end of a working session.
 2. **Reviews.** No routine DSP or architecture review. Read audio-thread changes carefully yourself. Call a reviewer only when Andy asks, the change is genuinely risky (new locking, allocation, lock-free structure) or a decision is truly new. One combined pass per feature, no re-review rounds for minor findings.
-3. **Builds.** Build the touched target while working. Plugin builds are slow: build them when `plugin/` or the shell changed, or when Andy needs something to try. Build once after a merge, not once per step.
+3. **Builds.** Build the touched device while working. Live tests in Bitwig need Andy, so batch them: ask when a device is ready to try, not per step.
 4. **Backlog and docs.** Batch the backlog update at the end of a round (one `backlog-steward` call), not after each step.
 5. **Scope.** No large new feature while the Open list is long, unless Andy asks.
 6. **Messages.** Short. No recaps of what Andy can already see. Ask Andy only what genuinely needs them (product, scope, money, licensing, changes to his machine).
 
 ## Disk
 
-Never build or put large files on C:. Builds go on D: only (`D:\Dev\lambda-series\build`). JUCE is shared at `D:\JUCE` (one copy for every project, found through `JUCE_PATH`); never vendor another copy.
+Never build or put large files on C:. Builds go on D: only (`D:\Dev\lambda-series\build`). Bitwig's JARs are read from Andy's own installation and never copied into the repo.

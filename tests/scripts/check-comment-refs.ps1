@@ -3,7 +3,7 @@
 param([switch]$Quiet)
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $bad = @()
-Get-ChildItem -Path $root -Recurse -File -Include *.h, *.hpp, *.cc, *.cpp, *.mm |
+Get-ChildItem -Path $root -Recurse -File -Include *.h, *.hpp, *.cc, *.cpp, *.mm, *.nitro, *.sksl |
     Where-Object { $_.FullName -notmatch '[\\/](third_party|build|out|\.git)[\\/]' } |
     ForEach-Object {
         $n = 0

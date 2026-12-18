@@ -4,7 +4,7 @@
 
 Source: https://github.com/pichenettes/eurorack, included unmodified as a git submodule in `third_party/eurorack`, with its `stmlib` submodule.
 
-The DSP used by the λ-series adapters is by Emilie Gillet, released by Mutable Instruments under the MIT licence. Each upstream source file carries its own copyright line (2012 to 2021). The notice below applies to all of it.
+The DSP the λ-series devices are ported from is by Emilie Gillet, released by Mutable Instruments under the MIT licence. Each upstream source file carries its own copyright line (2012 to 2021). The notice below applies to all of it.
 
 ```
 Copyright (c) Emilie Gillet.
@@ -30,19 +30,11 @@ THE SOFTWARE.
 
 ### Other upstream material
 
-- **GPL 3.0 modules (Edges, Grids, Branches):** not used so far. They are AVR code under GPLv3, which is compatible with this project's AGPLv3 licence, so they may be ported in future; they would keep their GPL notices.
+- **GPL 3.0 modules (Edges, Grids, Branches):** not used so far. They are AVR code under GPLv3; a port would keep their GPL notices.
 - The `test/` folders in upstream modules are not copied or built here (they are not needed).
 - `stmlib/third_party/STM` (STMicroelectronics firmware libraries): not compiled and not shipped.
 - **Hardware designs (CC BY-SA 3.0):** not used so far. Circuit models of the analogue modules would be derived from them and must credit the source (see docs/modules.md).
 
-## JUCE
+## Bitwig and Patchbay
 
-[JUCE](https://juce.com) is used under its **AGPLv3** option (no commercial licence). `clap-juce-extensions` (MIT) provides the CLAP format. The VST3 interface is built from JUCE's bundled VST3 SDK.
-
-### Trademark
-
-"Mutable Instruments" is a registered trademark. It is not used in any product name, plugin ID or marketing. Plugins use original names and credit the source as above.
-
-## Build dependencies (added in a later step)
-
-JUCE and clap-juce-extensions are build dependencies of the plugin shell and are not yet part of this repository. Their licences will be listed here when they are added.
+The devices are built with Bitwig Studio's own Nitro compiler from the user's licensed installation and load through Patchbay Mod Loader (MIT, by shaboogen). Neither is included in this repository. Any build tools taken from Polarity's Device Blueprints keep their own licences (some are GPL-3.0-only); they are listed here when added.

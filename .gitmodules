@@ -2,6 +2,3 @@
 	path = third_party/eurorack
 	url = https://github.com/pichenettes/eurorack.git
 	shallow = true
-[submodule "third_party/clap-juce-extensions"]
-	path = third_party/clap-juce-extensions
-	url = https://github.com/free-audio/clap-juce-extensions.git

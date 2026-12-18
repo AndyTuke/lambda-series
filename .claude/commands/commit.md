@@ -3,7 +3,7 @@ Stage and commit the current changes with a properly-formatted λ-series commit 
 ## Gather
 
 1. `git status` + `git diff` (and `git diff --staged`).
-2. Read the project version from `CMakeLists.txt` (`project(... VERSION x.y.z)`).
+2. Read the project version from `VERSION`.
 3. Ask the `backlog-steward` to match the changes to issue numbers and say which have every applicable sign-off. You do not edit the backlog.
 
 ## Message format (mandatory)
@@ -15,12 +15,12 @@ Stage and commit the current changes with a properly-formatted λ-series commit 
 End with the attribution line the session provides.
 
 ```
-Plugin shell: VST3 and CLAP for the Plaits module
+Tides 2: modulator ported to Nitro
 
-Closes #1: generic JUCE shell builds and passes the host-style test
-Refs #2: still needs a real-DAW check
+Closes #19: matches the upstream C++ offline
+Refs #18: live check in Bitwig still to do
 
-Version: v0.1.0
+Version: v0.2.0
 
 <attribution line from the session>
 ```

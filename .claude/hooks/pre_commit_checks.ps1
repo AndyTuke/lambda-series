@@ -24,12 +24,8 @@ function Run-Check([string]$name, [string[]]$extra) {
     if ($LASTEXITCODE -ne 0) { $script:failures += "$name failed:`n$out" }
 }
 
-if ($scope | Where-Object { $_ -match '\.(h|hpp|cc|cpp|mm)$' }) {
+if ($scope | Where-Object { $_ -match '\.(h|hpp|cc|cpp|mm|nitro|sksl)$' }) {
     Run-Check 'check-comment-refs.ps1' @('-Quiet')
-    Run-Check 'check-boundaries.ps1' @()
-}
-if ($scope | Where-Object { $_ -match '^lambda-[^\\/]+[\\/]CMakeLists\.txt$' }) {
-    Run-Check 'check-boundaries.ps1' @()
 }
 if ($scope | Where-Object { $_ -eq 'backlog.md' -or $_ -eq 'backlog-closed.md' }) {
     Run-Check 'check-backlog.ps1' @()
