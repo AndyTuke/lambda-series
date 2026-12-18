@@ -76,6 +76,11 @@ Research findings from 2026-12-18, for building λ-series devices. Check version
   - **SVG `<text>` draws.**
   - **A full-window background SVG did not fill its 48x90 rect.** It drew at about its own width and height (144 x 270 px), centred in the rect. So an image is drawn at its SVG's intrinsic size, at least when that is smaller than the rect. Probe SVG Size tests whether a larger intrinsic size shrinks to fit.
   - **Built-in LED (1723):** its `color#10432` is an enum (`display_color`). Bitwig rejects 14 ("Unknown enum value with id 14"). The values 0 to 12 even were read without error, and so were the guessed `value_led_atom` (189) fields (settings with a connection from a core output, channel_count, oversampling, preset_identifier, `value#477` Double). Rebuilt with colours 0 to 12, it loads, but every built-in LED draws yellow whatever the colour value (Andy). So use drawn (SkSL) LEDs, which take any colour.
+- **Button-group and popup styles (Andy, 2026-12-18, Probe Cycle Styles).** A colour-LED picture shown by `MODE == i` follows the choice. Looks:
+  - **Button group (1712) `button_style`:** 0 and 4 are framed buttons with the selected one white. 1 is plain text with the selected one bright. 2 and 3 are plain text in other tones.
+  - **Popup (1714) `style`:** 0 and 4 are framed with a ▾. 1 is ▾ with no frame. 2 is a dark box with text. 3 is plain text. 5 is underlined in orange. 6 is "◀ Loop ▶", a stepper. 7, the one we use, is text with no frame.
+  - Andy reports that something toggles. Which style steps with one click is being checked.
+- **A toggle (1702) bound to a three-way choice does not change it (Andy, Probe Cycle Toggle).** Clicking any of styles 0 to 3 left Mode on AD, and the colour LED stayed green. Toggle styles look like this: 0 is a framed button, 1 a dark box, 2 and 3 plain text. Toggles are for booleans only.
 - **Bitwig only resolves an `ObjectRef` to an object it has already read (2026-12-18).**
   - **The error:** Probe Scope failed to load with "Index 74 out of bounds for length 66". A popup-panel button (1726) in Main referred to the Big panel, which came later in the file.
   - **The fix:** the first item that needs an object owns it inline, and later uses refer back to it, as the note-proxy wiring does. The panel list can hold an `ObjectRef` entry.
