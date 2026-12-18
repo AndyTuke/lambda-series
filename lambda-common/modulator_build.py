@@ -54,7 +54,7 @@ KNOB = ("knob",)
 def build_document(project: dict, binary: bytes, profile: dict, outputs: int,
                    labels: list[str] | None = None, wiring: list[tuple] | None = None,
                    native: bool = False, compact: bool = False,
-                   row_height: int = ROW_HEIGHT) -> dict:
+                   row_height: int = ROW_HEIGHT, extend=None) -> dict:
     """`wiring` has one entry per Nitro input, in declared order: KNOB (the Offset
     knob), ("transport", outport) or ("note",). Default: one Offset knob.
     `native` selects the host's native ABI for double and note-event ports.
@@ -181,6 +181,9 @@ def build_document(project: dict, binary: bytes, profile: dict, outputs: int,
                        ("creator", project["identity"]["creator"]), ("device_description", description),
                        ("revision_id", hashlib.sha1(f"{uid}:1".encode()).hexdigest()), ("tags", "probe")):
         meta[key] = v("Uuid" if key == "device_uuid" else "String", value)
+    if extend:
+        # A probe adds panel items or panels here, before the references are numbered.
+        extend(body=body, main=main, items=items, pending=pending, control=control)
     m.resolve(body, pending)
     if proxy_slot.get("ObjectRef") == 0:
         ids = {id(item): index for index, item in enumerate(m.walk(body), 1)}

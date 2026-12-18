@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "projectId": "lambda.probe-image-color",
+  "name": "Probe Image Color",
+  "surface": "modulator",
+  "target": {
+    "bitwigVersion": "6.1.10",
+    "platform": "windows-x86_64"
+  },
+  "identity": {
+    "uuid": "9296b866-49f7-4182-a43e-16a50d114726",
+    "creator": "lambda-series",
+    "category": "Math"
+  },
+  "presentation": {
+    "type": "modulator",
+    "description": "Probe: image panel items with guessed colour, opacity and scale fields."
+  },
+  "sources": {
+    "nitro": [
+      "probe.nitro"
+    ]
+  },
+  "adapter": {
+    "type": "external-builder",
+    "argv": [
+      "python",
+      "{workspace}/build.py",
+      "--output",
+      "{output}"
+    ]
+  },
+  "output": {
+    "path": "build/windows-6.1.10/Probe Image Color.bwmodulator",
+    "libraryPath": "My Modulators/Probe Image Color.bwmodulator"
+  },
+  "preflight": {
+    "profile": "source-document"
+  }
+}
