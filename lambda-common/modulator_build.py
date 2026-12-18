@@ -189,7 +189,33 @@ def build_document(project: dict, binary: bytes, profile: dict, outputs: int,
     if proxy_slot.get("ObjectRef") == 0:
         ids = {id(item): index for index, item in enumerate(m.walk(body), 1)}
         proxy_slot["ObjectRef"] = ids[id(note_proxy)]
+    check_read_order(body)
     return document
+
+
+def check_read_order(body: dict) -> None:
+    """Bitwig only resolves a reference to an object it has already read ("Index N out
+    of bounds for length M" on load), so refuse any reference that points forward."""
+    count, forward = 0, []
+
+    def visit(item: dict, path: str) -> None:
+        nonlocal count
+        count += 1
+        for key, field in item.get("fields", {}).items():
+            if field["type"] == "ObjectRef" and field["value"] > count:
+                forward.append(f"{path}/{key} -> {field['value']} (read {count})")
+            elif field["type"] == "Object":
+                visit(field["value"], f"{path}/{key}")
+            elif field["type"] == "ObjectList":
+                for entry in field["value"]:
+                    if "Object" in entry:
+                        visit(entry["Object"], f"{path}/{key}")
+                    elif entry.get("ObjectRef", 0) > count:
+                        forward.append(f"{path}/{key}[] -> {entry['ObjectRef']} (read {count})")
+
+    visit(body, "")
+    if forward:
+        raise ValueError("forward references Bitwig cannot load: " + "; ".join(forward))
 
 
 def build(workspace: Path, outputs: int, output: Path, inputs: Path, builder=None, **host) -> dict:

@@ -43,8 +43,13 @@ def extend(body, main, items, pending, control, core):
     def surface(rect):
         return item(5517, "", drawing(), rect)
 
-    def opener(rect, panel, title):
+    def opener(rect, panel, title, owns=False):
+        # Bitwig only resolves a reference to an object it has already read, so the first
+        # opener (in Main, read before the panel list goes on) owns the panel it opens.
         result = item(1726, "popup_panel_button_panel_item", None, rect, {"title#6241": v("String", title)})
+        if owns:
+            result["Object"]["fields"]["panel_to_show#6270"] = v("Object", panel)
+            return result
         reference = v("ObjectRef", 0)
         result["Object"]["fields"]["panel_to_show#6270"] = reference
         pending.append((reference, panel))
@@ -62,7 +67,7 @@ def extend(body, main, items, pending, control, core):
     # Main: keep the name field and arrow (rows 0 to 3); a drawing and its opener below.
     del items[2:]
     items.append(surface((0, 4, 17, 13)))
-    items.append(opener((0, 4, 17, 13), big, ""))
+    items.append(opener((0, 4, 17, 13), big, "", owns=True))
 
     knob = item(1687, "knob_panel_item", control, (1, 33, 9, 8), {
         "attribute_id#11012": v("Byte", 255), "title#6241": v("String", "Peak"),
@@ -71,8 +76,15 @@ def extend(body, main, items, pending, control, core):
         "show_value_popup#10569": v("Bool", True), "show_value_popup_above#12359": v("Bool", False)})
     detail = new_panel("Detail", 35, 53, [surface((0, 0, 35, 30)), knob, opener((20, 34, 12, 4), big, "Big")])
 
+    class ListRef(dict):
+        """A panel-list entry that only refers to its panel; resolve() fills it in."""
+        def __setitem__(self, key, value):
+            super().__setitem__("ObjectRef" if key == "value" else key, value)
+
+    big_entry = ListRef(ObjectRef=0)
+    pending.append((big_entry, big))
     panels = body["fields"]["panels#6213"]["value"]
-    panels += [{"Object": detail}, {"Object": big}]
+    panels += [big_entry, {"Object": detail}]  # Main (owns Big), Big, then Detail
     reference = v("ObjectRef", 0)
     body["fields"]["detail_panel#6695"] = reference
     pending.append((reference, detail))
