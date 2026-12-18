@@ -94,6 +94,8 @@ Status words: confirmed = read in a primary source, reported = a source claims i
 
 ## Proposed minimal experiments (in order, cheapest first)
 
+**Status 2026-12-18:** experiments 1 and 2 are done and pass on Bitwig 6.1.10 (Andy, via Patchbay): one output works, two outputs give two independent arrows with recall after a full restart, output -1 to +1 is bipolar. Experiments 3 to 5 remain; 4 and 5 are backlog #23.
+
 Each is a build of our own document through the blueprint toolchain. All need Bitwig launched, so they wait for Andy's go-ahead.
 
 1. **Single-output baseline.** Build a modulator from the Key Quantizer shape (shell, one Nitro core with one `audio_outport f32`, one 1929 source, one 1717 item, 17x17, no detail panel) with a trivial constant or ramp core. Insert in 6.1.10, map the arrow to a parameter, save, close Bitwig fully, reopen, and check the mapping and the value. Settles that our own document loads on 6.1.10 and recalls.
