@@ -48,7 +48,18 @@ def mapping_source(index: int, label: str) -> tuple[dict, dict]:
     return name_value, source
 
 
-def build_document(project: dict, binary: bytes, profile: dict, outputs: int) -> dict:
+KNOB = ("knob",)
+
+
+def build_document(project: dict, binary: bytes, profile: dict, outputs: int,
+                   labels: list[str] | None = None, wiring: list[tuple] | None = None,
+                   native: bool = False) -> dict:
+    """`wiring` has one entry per Nitro input, in declared order: KNOB (the Offset
+    knob), ("transport", outport) or ("note",). Default: one Offset knob.
+    `native` selects the host's native ABI for double and note-event ports."""
+    wiring = wiring or [KNOB]
+    labels = labels or [f"Out{i + 1}" for i in range(outputs)]
+    has_knob = KNOB in wiring
     document = m.modulator_shell()
     body = document["body"]
     main = next(item for item in m.walk(body) if item["class_id"] == 1680)
@@ -58,9 +69,9 @@ def build_document(project: dict, binary: bytes, profile: dict, outputs: int) ->
     pending: list = []
 
     # The Nitro core: its compiled outputs become the core's output ports.
-    _, signature = compiled_ports(compiler_profiles.unpack_ast(binary, profile))
-    if len(signature[False]) != outputs or len(signature[True]) != 1:
-        raise ValueError(f"core must have {outputs} outputs and one input (offset), found "
+    _, signature = compiled_ports(compiler_profiles.unpack_ast(binary, profile), native_note_abi=native)
+    if len(signature[False]) != outputs or len(signature[True]) != len(wiring):
+        raise ValueError(f"core must have {outputs} outputs and {len(wiring)} inputs, found "
                          f"{len(signature[False])} outputs and {len(signature[True])} inputs")
     core["fields"]["code_storage#10421"] = v("ByteArray", list(b"\0" + binary))
     for incoming, key in ((True, "nitro_inputs#15756"), (False, "nitro_outputs#15757")):
@@ -69,7 +80,7 @@ def build_document(project: dict, binary: bytes, profile: dict, outputs: int) ->
     # The Offset knob: a plain signed decimal (-100% to +100%) wired to the core's input,
     # which also gives the live compiler a connected seed (see probe.nitro).
     shell_knob = next(item for item in m.walk(body) if item["class_id"] == 1763)
-    control = copy.deepcopy(shell_knob)
+    control = copy.deepcopy(shell_knob)  # only used when the wiring asks for the knob
     control["class_id"], control["class_name"] = 289, "decimal_value_atom"
     cf = control["fields"]
     for key in ("bipolar_panel_value#6411", "name_panel_value#6841", "associated_modulation_source#6846"):
@@ -79,12 +90,33 @@ def build_document(project: dict, binary: bytes, profile: dict, outputs: int) ->
     cf["value_type#702"]["value"]["fields"].update({
         "min#292": v("Double", -1.0), "max#293": v("Double", 1.0),
         "value_origin#3014": v("Byte", 2), "unit#296": v("Byte", 1)})
-    core["fields"]["settings#6194"]["value"] = m.settings(0, 0, [m.connection(control, pending)])
+    # Host inputs: the transport component, and the note proxy (the host's first note input).
+    transport = obj(1839, "transport_component", {
+        "settings#6194": v("Object", m.settings()),
+        "use_double_precision_beattime#10070": v("Bool", True)})
+    proxy_slot = body["fields"]["proxy_in_ports#177"]["value"][1]
+    note_proxy = proxy_slot["Object"]
+    wires = []
+    for spec in wiring:
+        if spec == KNOB:
+            wires.append(m.connection(control, pending))
+        elif spec[0] == "transport":
+            wires.append(m.connection(transport, pending, spec[1]))
+        elif spec[0] == "note":
+            # The wire owns the proxy; the root slot then only references it.
+            wire = m.connection(note_proxy, [], 0)
+            wire["Object"]["fields"]["source_component#248"] = v("Object", note_proxy)
+            wires.append(wire)
+            proxy_slot.clear()
+            proxy_slot["ObjectRef"] = 0
+        else:
+            raise ValueError(f"unknown wiring {spec!r}")
+    core["fields"]["settings#6194"]["value"] = m.settings(0, 0, wires)
 
     # One source and one name value per output; source i reads Nitro output i.
     names, sources, items = [], [], []
     for i in range(outputs):
-        name_value, source = mapping_source(i + 1, f"Out{i + 1}")
+        name_value, source = mapping_source(i + 1, labels[i])
         pending.append((source["fields"]["name_panel_value#6842"], name_value))
         source["fields"]["settings#6194"]["value"] = m.settings(0, 0, [m.connection(core, pending, i)])
         names.append(name_value)
@@ -100,27 +132,29 @@ def build_document(project: dict, binary: bytes, profile: dict, outputs: int) ->
         arrow["fields"]["layout_settings#6226"] = v("Object", m.layout(12, y, 5, ROW_HEIGHT))
         items += [{"Object": text}, {"Object": arrow}]
 
-    # Offset label and knob under the arrows.
+    # Offset label and knob under the arrows (only when wired).
     y = outputs * ROW_HEIGHT
-    label = m.panel_item(1683, "label_panel_item", None, pending, {
-        "text#6219": v("String", "Offset"), "color#6520": v("Byte", 6),
-        "horizontal_alignment#6400": v("Byte", 0), "vertical_alignment#6401": v("Byte", 1),
-        "font#7188": v("Byte", 0)})
-    label["fields"]["layout_settings#6226"] = v("Object", m.layout(3, y, 11, 3))
-    knob = m.panel_item(1687, "knob_panel_item", control, pending, {
-        "attribute_id#11012": v("Byte", 255), "title#6241": v("String", ""),
-        "knob_size#6223": v("Byte", 1), "knob_style#7055": v("Byte", 3),
-        "label_color#7056": v("Int16", 6), "pie_color#7057": v("Int16", 6),
-        "show_value_popup#10569": v("Bool", True), "show_value_popup_above#12359": v("Bool", False)})
-    knob["fields"]["layout_settings#6226"] = v("Object", m.layout(4, y + 3, 9, min(8, 17 - (y + 3))))
-    items += [{"Object": label}, {"Object": knob}]
+    if has_knob:
+        label = m.panel_item(1683, "label_panel_item", None, pending, {
+            "text#6219": v("String", "Offset"), "color#6520": v("Byte", 6),
+            "horizontal_alignment#6400": v("Byte", 0), "vertical_alignment#6401": v("Byte", 1),
+            "font#7188": v("Byte", 0)})
+        label["fields"]["layout_settings#6226"] = v("Object", m.layout(3, y, 11, 3))
+        knob = m.panel_item(1687, "knob_panel_item", control, pending, {
+            "attribute_id#11012": v("Byte", 255), "title#6241": v("String", ""),
+            "knob_size#6223": v("Byte", 1), "knob_style#7055": v("Byte", 3),
+            "label_color#7056": v("Int16", 6), "pie_color#7057": v("Int16", 6),
+            "show_value_popup#10569": v("Bool", True), "show_value_popup_above#12359": v("Bool", False)})
+        knob["fields"]["layout_settings#6226"] = v("Object", m.layout(4, y + 3, 9, min(8, 17 - (y + 3))))
+        items += [{"Object": label}, {"Object": knob}]
 
     main["fields"]["root_item#6212"]["value"]["fields"]["items#6221"] = v("ObjectList", items)
     main["fields"].update({"name#6211": v("String", "Main"), "width#6232": v("Byte", 17),
                            "height#6233": v("Byte", 17), "expressions#6277": v("ObjectList", [])})
     body["fields"]["panels#6213"] = v("ObjectList", [{"Object": main}])
     # Every executable component is owned and scheduled before its consumer.
-    children = [*names, control, core, *sources]
+    uses_transport = any(w[0] == "transport" for w in wiring)
+    children = [*names, *([control] if has_knob else []), *([transport] if uses_transport else []), core, *sources]
     body["fields"]["child_components#173"] = v("ObjectList", [{"Object": c} for c in children])
 
     uid, description = project["identity"]["uuid"], project["presentation"]["description"]
@@ -137,10 +171,13 @@ def build_document(project: dict, binary: bytes, profile: dict, outputs: int) ->
                        ("revision_id", hashlib.sha1(f"{uid}:1".encode()).hexdigest()), ("tags", "probe")):
         meta[key] = v("Uuid" if key == "device_uuid" else "String", value)
     m.resolve(body, pending)
+    if proxy_slot.get("ObjectRef") == 0:
+        ids = {id(item): index for index, item in enumerate(m.walk(body), 1)}
+        proxy_slot["ObjectRef"] = ids[id(note_proxy)]
     return document
 
 
-def build(workspace: Path, outputs: int, output: Path, inputs: Path) -> dict:
+def build(workspace: Path, outputs: int, output: Path, inputs: Path, **host) -> dict:
     project = project_contracts.load(workspace / "bitwig-project.json")
     config, profile = compiler_profiles.validate_inputs(inputs)
     compiler_profiles.require_target(profile, project["target"])
@@ -151,7 +188,7 @@ def build(workspace: Path, outputs: int, output: Path, inputs: Path) -> dict:
         stage = Path(temporary)
         ast = stage / "core.nitrobin"
         compiler_profiles.compile_source(source_file, ast, inputs)
-        document = build_document(project, ast.read_bytes(), profile, outputs)
+        document = build_document(project, ast.read_bytes(), profile, outputs, **host)
         (stage / "document.json").write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
         artifact = stage / output.name
         subprocess.run([str(parser), "from-json", str(stage / "document.json"), str(artifact)],
@@ -163,7 +200,7 @@ def build(workspace: Path, outputs: int, output: Path, inputs: Path) -> dict:
             "hostVerified": False}
 
 
-def main(workspace: Path, outputs: int) -> None:
+def main(workspace: Path, outputs: int, **host) -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path)
     parser.add_argument("--compiler-inputs", type=Path)
@@ -176,4 +213,4 @@ def main(workspace: Path, outputs: int) -> None:
     target = project["target"]
     inputs = args.compiler_inputs or (BLUEPRINT / "local/host-tools" /
         f"{target['platform']}-bitwig-{target['bitwigVersion']}" / "compiler-inputs.json")
-    print(json.dumps(build(workspace, outputs, output.resolve(), inputs.resolve())))
+    print(json.dumps(build(workspace, outputs, output.resolve(), inputs.resolve(), **host)))

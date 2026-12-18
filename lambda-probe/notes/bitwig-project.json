@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "projectId": "lambda.probe-notes",
+  "name": "Probe Notes",
+  "surface": "modulator",
+  "target": {
+    "bitwigVersion": "6.1.10",
+    "platform": "windows-x86_64"
+  },
+  "identity": {
+    "uuid": "3182e7dd-0f7a-4b63-b535-4748123d636f",
+    "creator": "lambda-series",
+    "category": "Math"
+  },
+  "presentation": {
+    "type": "modulator",
+    "description": "Probe: reads the incoming notes (held count, last key, last velocity) and shows each as a 0 to 1 output."
+  },
+  "sources": {
+    "nitro": [
+      "probe.nitro"
+    ]
+  },
+  "adapter": {
+    "type": "external-builder",
+    "argv": [
+      "python",
+      "{workspace}/build.py",
+      "--output",
+      "{output}"
+    ]
+  },
+  "output": {
+    "path": "build/windows-6.1.10/Probe Notes.bwmodulator",
+    "libraryPath": "My Modulators/Probe Notes.bwmodulator"
+  },
+  "preflight": {
+    "profile": "source-document"
+  }
+}

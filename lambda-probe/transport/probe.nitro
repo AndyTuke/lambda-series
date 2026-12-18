@@ -1,0 +1,26 @@
+// Probe: what does the host transport give a modulator?
+// Ports match the host's transport outputs 0 (playing), 1 (beat position), 2 (beats per frame).
+component lambda_probe_transport
+{
+    value_inport bool transport_playing;
+    audio_inport f64 beat_time;
+    audio_inport f32 beats_per_frame;
+
+    audio_outport f32 play;   // 1 while the transport plays, else 0
+    audio_outport f32 bar;    // position in a 4 beat bar, 0 to 1
+    audio_outport f32 tempo;  // beats per minute / 256
+
+    process
+    {
+        f32 playing = 0.0;
+        if (transport_playing) { playing = 1.0; }
+
+        f64 bars = beat_time * 0.25;
+        f64 phase = bars - cast(cast(bars, i32), f64);
+        f64 bpm = cast(beats_per_frame, f64) * cast(EC.samplerate, f64) * 60.0;
+
+        play = playing;
+        bar = fmin(1.0, fmax(0.0, cast(phase, f32)));
+        tempo = fmin(1.0, fmax(0.0, cast(bpm / 256.0, f32)));
+    }
+}

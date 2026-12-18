@@ -1,0 +1,33 @@
+// Probe: what do the incoming notes give a modulator?
+component lambda_probe_notes
+{
+    audio_outport f32 held_out;   // notes held / 8, clamped
+    audio_outport f32 key_out;    // last key / 127
+    audio_outport f32 vel_out;    // last velocity as given, clamped to 1
+
+    i32 held = 0;
+    i32 last_key = 0;
+    f32 last_velocity = 0.0;
+
+    event_inport NoteEvent note_thru
+    {
+        i32 key = note_thru.key;
+        if (note_thru.type == note_thru.NOTE_ON && note_thru.v > 0.0)
+        {
+            held = held + 1;
+            last_key = key;
+            last_velocity = note_thru.v;
+        }
+        else if (note_thru.type == note_thru.NOTE_OFF || note_thru.type == note_thru.NOTE_ON)
+        {
+            if (held > 0) { held = held - 1; }
+        }
+    }
+
+    process
+    {
+        held_out = fmin(1.0, cast(held, f32) / 8.0);
+        key_out = cast(last_key, f32) / 127.0;
+        vel_out = fmin(1.0, last_velocity);
+    }
+}

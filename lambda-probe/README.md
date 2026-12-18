@@ -19,3 +19,19 @@ The artifacts are in `D:\Dev\test-devices\windows-6.1.10` (already a Patchbay de
 2. **Probe Two Out.** Does it show **two** arrows (Out1, Out2) plus Offset? Map Out1 to one parameter and Out2 to another. Do they sit at about 25% and 75% and both follow Offset?
 3. **Recall.** Save the project, close Bitwig completely, reopen it through Patchbay. Do both mappings come back to the right parameters, not swapped or lost?
 4. Report anything odd: arrows missing or overlapping, both arrows driving the same value, a mapping that disappears after reopening, an error toast.
+
+## Host probes (#23): transport and notes
+
+Two more modulators, three outputs each (the gate blocks four or more audio outputs in one core on Windows 6.1: NITRO014). Map each arrow to a parameter that starts at its minimum, so the movement shows.
+
+**Probe Transport** (SHA-256 `abab3d21...20ba`) reads the host transport through the same transport component the Step Sequencer uses (outports 0, 1, 2):
+- **Play**: 0, and 1 while the transport plays.
+- **Bar**: a 0 to 1 ramp across a 4 beat bar. At 120 bpm that is one ramp every 2 seconds.
+- **Tempo**: bpm / 256, so 120 bpm gives about 0.47. Change the project tempo and watch it follow.
+
+**Probe Notes** (SHA-256 `9a39fb64...2adff`) reads the notes sent to the modulator's track:
+- **Held**: notes held / 8.
+- **Key**: last key / 127 (middle C, key 60, gives about 0.47).
+- **Vel**: last velocity, clamped to 1. If soft and hard notes give different values, velocity is 0 to 1; if every note gives 1, it is on a 0 to 127 scale.
+
+Report: does each device load, does each output move as described, and does anything stay at 0?
