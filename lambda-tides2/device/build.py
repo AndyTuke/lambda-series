@@ -26,7 +26,7 @@ OUTPUTS = 4
 
 # Knobs: Nitro input, parameter name, title on the knob, min, max, default, unit (1 = percent).
 KNOBS = [
-    ("frequency", "Frequency", "Freq", -48.0, 48.0, 0.0, 0),
+    ("frequency", "Frequency", "Frequency", -48.0, 48.0, 0.0, 0),
     ("shape", "Shape", "Shape", 0.0, 1.0, 0.5, 1),
     ("slope", "Slope", "Slope", 0.0, 1.0, 0.5, 1),
     ("smoothness", "Smoothness", "Smooth", 0.0, 1.0, 0.5, 1),
@@ -36,22 +36,46 @@ KNOBS = [
 CHOICES = [
     ("range_mode", "Range", ("Low", "Medium"), 1),
     ("ramp_mode", "Ramp", ("AD", "Looping", "AR"), 1),
-    ("output_mode", "Output", ("Gates", "Amplitude", "Slope", "Frequency"), 0),
+    ("output_mode", "Output", ("Gates", "Amplitude", "Slope/Phase", "Frequency"), 0),
     ("gate_source", "Gate", ("Off", "Notes"), 1),
 ]
 # The core's inputs in declared order (ebb.nitro.in); "note" is the host's note input.
 INPUTS = [k[0] for k in KNOBS] + [c[0] for c in CHOICES] + ["note"]
 
-# Main panel, 17 x 17 (docs/ui/lambda-ebb.md rev 2): (x, y, w, h).
-MAIN_LABELS = [("Range", (0, 0, 5, 1)), ("Output", (12, 0, 5, 1)), ("Ramp", (6, 2, 5, 1))]
-MAIN_POPUPS = {"range_mode": (0, 1, 5, 2), "output_mode": (12, 1, 5, 2), "ramp_mode": (6, 4, 5, 2)}
-MAIN_KNOBS = {"frequency": (1, 3, 5, 4), "shape": (11, 3, 5, 4), "slope": (0, 7, 5, 4),
-              "smoothness": (6, 6, 5, 4), "shift": (12, 7, 5, 4)}
-ARROWS = [(0, 11), (9, 11), (0, 14), (9, 14)]
-# Detail panel, 35 x 53. Clock and Base (rows 1 to 4) come with the host-tempo clock.
-DETAIL_LABELS = [("Gate", (1, 5, 10, 1)), ("Names", (1, 9, 10, 1))]
-DETAIL_POPUPS = {"gate_source": (1, 6, 12, 2)}
-NAME_FIELDS = [(1, 10, 10, 2), (12, 10, 10, 2), (1, 12, 10, 2), (12, 12, 10, 2)]
+# The panels (docs/ui/lambda-ebb.md): (page, kind, what, (x, y, w, h)). Kinds: label (what =
+# text), popup and knob (what = Nitro input), arrow and name (what = output 0 to 3).
+# Main (17 x 17) is the collapsed slot in the device chain; Detail (35 x 53) the expanded panel.
+PANEL_SIZES = {"Main": (17, 17), "Detail": (35, 53)}
+LAYOUT = [
+    # Main: the four arrows, numbered (rev 3 M1 to M8).
+    ("Main", "label", "1", (0, 0, 8, 3)),
+    ("Main", "label", "2", (9, 0, 8, 3)),
+    ("Main", "arrow", 0, (0, 3, 8, 5)),
+    ("Main", "arrow", 1, (9, 3, 8, 5)),
+    ("Main", "label", "3", (0, 9, 8, 3)),
+    ("Main", "label", "4", (9, 9, 8, 3)),
+    ("Main", "arrow", 2, (0, 12, 8, 5)),
+    ("Main", "arrow", 3, (9, 12, 8, 5)),
+    # Detail: the front panel (rev 3 items 1 to 16, 21 to 25; reserved cells left empty).
+    ("Detail", "label", "Range", (0, 0, 12, 3)),
+    ("Detail", "label", "Output", (23, 0, 12, 3)),
+    ("Detail", "popup", "range_mode", (0, 3, 12, 3)),
+    ("Detail", "popup", "output_mode", (23, 3, 12, 3)),
+    ("Detail", "knob", "frequency", (0, 6, 11, 9)),
+    ("Detail", "label", "Ramp", (11, 6, 13, 3)),
+    ("Detail", "popup", "ramp_mode", (11, 12, 13, 3)),
+    ("Detail", "knob", "shape", (24, 6, 11, 9)),
+    ("Detail", "knob", "smoothness", (13, 15, 9, 8)),
+    ("Detail", "knob", "slope", (1, 17, 9, 8)),
+    ("Detail", "knob", "shift", (25, 17, 9, 8)),
+    ("Detail", "label", "Gate", (0, 26, 12, 3)),
+    ("Detail", "popup", "gate_source", (0, 29, 12, 3)),
+    ("Detail", "label", "Names", (0, 39, 12, 3)),
+    ("Detail", "name", 0, (0, 42, 17, 3)),
+    ("Detail", "name", 1, (18, 42, 17, 3)),
+    ("Detail", "name", 2, (0, 45, 17, 3)),
+    ("Detail", "name", 3, (18, 45, 17, 3)),
+]
 
 
 def choice(identifier: str, name: str, labels: tuple[str, ...], default: int) -> dict:
@@ -154,32 +178,33 @@ def build_ebb(project: dict, binary: bytes, profile: dict, outputs: int) -> dict
             "attribute_id#11012": v("Int16", 457), "title#6241": v("String", ""),
             "label_style#6262": v("Byte", 0), "style#6266": v("Byte", 7), "color#7528": v("Int16", 6)})
 
-    for text, rect in MAIN_LABELS:
-        label("Main", text, rect)
-    for key, rect in MAIN_POPUPS.items():
-        popup("Main", key, rect)
     titles = {k[0]: k[2] for k in KNOBS}
-    for key, rect in MAIN_KNOBS.items():
-        place("Main", 1687, "knob_panel_item", controls[key], rect, {
-            "attribute_id#11012": v("Byte", 255), "title#6241": v("String", titles[key]),
-            "knob_size#6223": v("Byte", 1), "knob_style#7055": v("Byte", 3),
-            "label_color#7056": v("Int16", 6), "pie_color#7057": v("Int16", 6),
-            "show_value_popup#10569": v("Bool", True), "show_value_popup_above#12359": v("Bool", False)})
-    for i, (x, y) in enumerate(ARROWS):
-        place("Main", 1717, "mapping_source_panel_item", sources[i], (x, y, 5, 3), {
-            "attribute_id#11012": v("Byte", 255), "title#6241": v("String", ""),
-            "filename#6258": v("String", "")})
-        label("Main", str(i + 1), (x + 5, y, 3, 3))
-    for text, rect in DETAIL_LABELS:
-        label("Detail", text, rect)
-    for key, rect in DETAIL_POPUPS.items():
-        popup("Detail", key, rect)
-    for i, rect in enumerate(NAME_FIELDS):
-        place("Detail", 1762, "text_field_panel_item", names[i], rect, {
-            "multiline#6402": v("Bool", False), "horizontal_alignment#6684": v("Byte", 0),
-            "style#6685": v("Byte", 0)})
+    for page, kind, what, rect in LAYOUT:
+        width, height = PANEL_SIZES[page]
+        if rect[0] + rect[2] > width or rect[1] + rect[3] > height:
+            raise ValueError(f"{page} {kind} {what} {rect} is outside {width} x {height}")
+        if kind == "label":
+            label(page, what, rect)
+        elif kind == "popup":
+            popup(page, what, rect)
+        elif kind == "knob":
+            place(page, 1687, "knob_panel_item", controls[what], rect, {
+                "attribute_id#11012": v("Byte", 255), "title#6241": v("String", titles[what]),
+                "knob_size#6223": v("Byte", 1), "knob_style#7055": v("Byte", 3),
+                "label_color#7056": v("Int16", 6), "pie_color#7057": v("Int16", 6),
+                "show_value_popup#10569": v("Bool", True), "show_value_popup_above#12359": v("Bool", False)})
+        elif kind == "arrow":
+            place(page, 1717, "mapping_source_panel_item", sources[what], rect, {
+                "attribute_id#11012": v("Byte", 255), "title#6241": v("String", ""),
+                "filename#6258": v("String", "")})
+        elif kind == "name":
+            place(page, 1762, "text_field_panel_item", names[what], rect, {
+                "multiline#6402": v("Bool", False), "horizontal_alignment#6684": v("Byte", 0),
+                "style#6685": v("Byte", 0)})
+        else:
+            raise ValueError(f"unknown panel kind {kind!r}")
 
-    panels = {"Main": (main, 17, 17), "Detail": (detail, 35, 53)}
+    panels = {page: (panel, *PANEL_SIZES[page]) for page, panel in (("Main", main), ("Detail", detail))}
     for page, (panel, width, height) in panels.items():
         panel["fields"]["root_item#6212"]["value"]["fields"]["items#6221"] = v("ObjectList", items[page])
         panel["fields"].update({"name#6211": v("String", page), "width#6232": v("Byte", width),
