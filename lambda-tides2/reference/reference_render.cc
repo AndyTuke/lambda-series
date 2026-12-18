@@ -3,7 +3,7 @@
 // Calls the upstream PolySlopeGenerator the way the firmware does (tides2/tides.cc,
 // FillBuffer) for a fixed set of cases, and writes each case as raw little-endian
 // float32 frames of {gate, out1, out2, out3, out4}. The Nitro port is compared with
-// these files by compare_reference.py. Upstream code: MIT, Emilie Gillet (see
+// these files by port/compare_reference.cc (port/build_compare.cmd). Upstream code: MIT, Emilie Gillet (see
 // third_party/eurorack/tides2). Build with build_reference.cmd; needs MSVC.
 //
 //   reference_render.exe <out dir> [block size]    (default block 8, as on the hardware)
