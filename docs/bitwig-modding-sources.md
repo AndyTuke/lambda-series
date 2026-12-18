@@ -11,6 +11,9 @@ Maintained by Roger (see `.claude/agents/researcher (Roger).md`). Last full swee
 | [polarity/bitwig-devices-blueprint](https://github.com/polarity/bitwig-devices-blueprint) | Toolchain and demo device (Blueprint Gain) for building Nitro devices from source | Nitro AST tools MIT; document codec and Nitro bridge GPL-3.0-only | Our build base (backlog #18). No 6.1.10 profile upstream; ours is added locally | 2026-12-18 | Active |
 | [polarity/bitwig-devices](https://github.com/polarity/bitwig-devices) | Polarity's finished devices and modulators (Key Quantizer, Gesture Loop, Step Sequencer, Chord Arp) | none in repo. Polarity replied via Andy (2026-12-18): public, anything can be used or copied. Relayed, not a LICENSE file yet | Models for modulators, host clock and note input. Only single-output modulators in it. Structure read 2026-12-18, see `docs/modulator-structure.md` | 2026-12-18 | Active; permission by relayed reply, ask for a LICENSE file |
 | [mindbpsytrance-ctrl/macro-24](https://github.com/mindbpsytrance-ctrl/macro-24) | Plaits ported to a native Nitro device, checked against the C++ | GPL-3.0 | The model for "port, then prove"; fast-math drift notes | 2026-12-18 | Linux 6.1.7 only |
+| [pichenettes/eurorack](https://github.com/pichenettes/eurorack) (local pin `third_party/eurorack`, `f4cfa76`) | Upstream firmware for all the modules | STM32F code MIT (c) Emilie Gillet; hardware CC-BY-SA-3.0 | The reference for every port; Tides 2 brief at `docs/research/tides2.md` | 2026-12-18 | Read locally |
+| [Mutable Instruments docs, Tides 2018](https://pichenettes.github.io/mutable-instruments-documentation/modules/tides_2018/manual/) | Official manual and module page | n/a | Panel behaviour for the Tides 2 brief | 2026-12-18 | Reference |
+| [VCVRack/AudibleInstruments](https://github.com/VCVRack/AudibleInstruments) | VCV Rack wrapper of the upstream modules (`src/Tides2.cpp`) | Source GPL-3.0-or-later (c) Andrew Belt and contributors; panel art (c) Emilie Gillet by permission only | How the Tides 2 engine is wrapped; read only, do not copy | 2026-12-18 | Last push 2023-09-14 |
 | [polarity.me](https://polarity.me) | Polarity's blog and videos | n/a | Announcements and technique posts | not yet | To check |
 | Bitwig user guide, modulators page: https://www.bitwig.com/userguide/latest/modulator | Official description of the built-in modulators | n/a | What native modulators do and which inputs they take | 2026-12-18 | Reference |
 | KVR forum, Bitwig section: https://www.kvraudio.com/forum/ | Community discussion | n/a | Early reports of what works and breaks | not yet | To check |
@@ -26,6 +29,13 @@ Maintained by Roger (see `.claude/agents/researcher (Roger).md`). Last full swee
 (none)
 
 ## Findings log
+
+### 2026-12-18 (Tides 2 module brief)
+- [confirmed] Tides 2 brief written: `docs/research/tides2.md` (code map, parameter mapping, four-output matrix per output mode, clocking, quirks, test plan, open questions). Source is the pinned `third_party/eurorack/tides2` (MIT, (c) 2017 Emilie Gillet) plus the official manual.
+- [confirmed] The engine is float only, no runtime trig, tables total about 14,900 values (12,300 `int16` wavetable in 12 tables of 1025, two 1028-float fold tables, two 257-float pitch tables); native rate 62.5 kHz with 8-sample blocks (4 in the two half-rate output modes). `third_party/eurorack/tides2/resources.h`, `io_buffer.h`, `tides.cc`.
+- [confirmed] Three rows of the control ratio table have a `q` that does not match the ratio's denominator (`poly_slope_generator.cc` lines 69, 77, 78); copy as is for reference checks, ask Andy before fixing.
+- [confirmed] No existing Bitwig, Nitro or Grid port of Tides 2 found (web and GitHub searches, 2026-12-18). Existing software port: VCV Rack Audible Instruments, GPL-3.0-or-later source, panel art by permission only. https://github.com/VCVRack/AudibleInstruments
+- [untested] Open on the Bitwig side, listed in the brief: modulator process rate, large constant tables in a Nitro core, note event timing, transport values while stopped, exact float equality under fast-math, recall of four arrows.
 
 ### 2026-12-18 (modulator document structure)
 - [confirmed] Permission to read polarity/bitwig-devices source rests on Polarity's reply relayed by Andy on 2026-12-18; the repo still has no LICENSE file. Ban on reading its source lifted by Claude's instruction. Full write-up: `docs/modulator-structure.md`.
