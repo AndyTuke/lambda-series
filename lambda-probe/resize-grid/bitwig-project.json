@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "projectId": "lambda.probe-resize-grid",
+  "name": "Probe Resize Grid",
+  "surface": "modulator",
+  "target": {
+    "bitwigVersion": "6.1.10",
+    "platform": "windows-x86_64"
+  },
+  "identity": {
+    "uuid": "41a5f1e5-214b-47cf-aa77-00e4d2d05c83",
+    "creator": "lambda-series",
+    "category": "Math"
+  },
+  "presentation": {
+    "type": "modulator",
+    "description": "Probe: a resizeable pop-out panel, the drawing in a grid."
+  },
+  "sources": {
+    "nitro": [
+      "probe.nitro"
+    ],
+    "sksl": [
+      "scope.sksl"
+    ]
+  },
+  "adapter": {
+    "type": "external-builder",
+    "argv": [
+      "python",
+      "{workspace}/build.py",
+      "--output",
+      "{output}"
+    ]
+  },
+  "output": {
+    "path": "build/windows-6.1.10/Probe Resize Grid.bwmodulator",
+    "libraryPath": "My Modulators/Probe Resize Grid.bwmodulator"
+  },
+  "preflight": {
+    "profile": "source-document"
+  }
+}

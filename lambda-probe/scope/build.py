@@ -23,7 +23,13 @@ m, v, obj = modulator_build.m, modulator_build.v, modulator_build.obj
 SHADER = (HERE / "scope.sksl").read_text(encoding="utf-8")
 
 
-def extend(body, main, items, pending, control, core):
+def make_extend(resize=None):
+    """resize: None (Probe Scope), "grid" (Big gets the resizeable flags) or "surface"
+    (the flags, and the drawing surface is Big's root item, with no grid around it)."""
+    return lambda **kw: extend(resize=resize, **kw)
+
+
+def extend(body, main, items, pending, control, core, resize=None):
     def drawing():
         component = obj(5512, "", {
             "settings#6194": v("Object", m.settings(0, 0, [m.connection(core, pending, 1),
@@ -62,7 +68,13 @@ def extend(body, main, items, pending, control, core):
                                 "height#6233": v("Byte", height), "expressions#6277": v("ObjectList", [])})
         return panel
 
-    big = new_panel("Big", 72, 53, [surface((0, 0, 72, 53))])
+    big = new_panel("Big", 72, 53, [] if resize == "surface" else [surface((0, 0, 72, 53))])
+    if resize:
+        # Field names from the codec's public names list ("panel width resizeable flag").
+        big["fields"]["width_is_resizeable#10404"] = v("Bool", True)
+        big["fields"]["height_is_resizeable#10405"] = v("Bool", True)
+    if resize == "surface":
+        big["fields"]["root_item#6212"] = v("Object", surface((0, 0, 72, 53))["Object"])
 
     # Main: keep the name field and arrow (rows 0 to 3); a drawing and its opener below.
     del items[2:]
@@ -91,4 +103,4 @@ def extend(body, main, items, pending, control, core):
 
 
 if __name__ == "__main__":
-    modulator_build.main(HERE, 1, extend=extend, extra_outputs=1)
+    modulator_build.main(HERE, 1, extend=make_extend(), extra_outputs=1)

@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "projectId": "lambda.probe-resize-surface",
+  "name": "Probe Resize Surface",
+  "surface": "modulator",
+  "target": {
+    "bitwigVersion": "6.1.10",
+    "platform": "windows-x86_64"
+  },
+  "identity": {
+    "uuid": "51b33912-0276-455c-8561-680f2a7784f9",
+    "creator": "lambda-series",
+    "category": "Math"
+  },
+  "presentation": {
+    "type": "modulator",
+    "description": "Probe: a resizeable pop-out panel, the drawing as the whole panel."
+  },
+  "sources": {
+    "nitro": [
+      "probe.nitro"
+    ],
+    "sksl": [
+      "scope.sksl"
+    ]
+  },
+  "adapter": {
+    "type": "external-builder",
+    "argv": [
+      "python",
+      "{workspace}/build.py",
+      "--output",
+      "{output}"
+    ]
+  },
+  "output": {
+    "path": "build/windows-6.1.10/Probe Resize Surface.bwmodulator",
+    "libraryPath": "My Modulators/Probe Resize Surface.bwmodulator"
+  },
+  "preflight": {
+    "profile": "source-document"
+  }
+}

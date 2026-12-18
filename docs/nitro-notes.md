@@ -54,6 +54,11 @@ Research findings from 2026-12-18, for building λ-series devices. Check version
   - **Guessed image fields do nothing:** color#6521, opacity#6768 and scale#6767 made no visible difference (Probe Image Color). Put colours in the SVG itself.
   - **Text:** labels and button-group captions are cut off with "..." when the rect is too narrow.
   - **Images over buttons:** an SVG over a button group draws over the button text, so leave the button titles empty if a symbol replaces them. Whether clicks pass through to the button was not reported.
+- **Animated display in a modulator (Andy, 2026-12-18, Bitwig 6.1.10 via Patchbay).**
+  - **What works:** a drawing component (5512, SkSL in field #16316) fed from a `f32<4>` core output animates live through a drawing surface item (5517). It does so both in the collapsed 17x17 slot and in the Detail panel (Probe Scope), and the white dot follows the output.
+  - **Pop-out buttons:** a popup-panel button (1726) draws as a small pop-out icon (↗) in its rect's top-left corner, not as a button filling the rect. Its title ("Big") was not shown.
+  - **Clicking the icon** (in the slot or in Detail) opens the target panel as a floating window titled with the device name, with a close button. The drawing fills it and animates.
+  - **Not resizeable by default.** Probes Resize Grid and Resize Surface set the panel fields `width_is_resizeable#10404` and `height_is_resizeable#10405` (Bool, names from the codec's names list) on the Big panel. Surface also makes the drawing surface Big's root item, with no grid around it. Results pending.
 - **Bitwig only resolves an `ObjectRef` to an object it has already read (2026-12-18).**
   - **The error:** Probe Scope failed to load with "Index 74 out of bounds for length 66". A popup-panel button (1726) in Main referred to the Big panel, which came later in the file.
   - **The fix:** the first item that needs an object owns it inline, and later uses refer back to it, as the note-proxy wiring does. The panel list can hold an `ObjectRef` entry.
