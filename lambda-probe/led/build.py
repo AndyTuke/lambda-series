@@ -11,6 +11,8 @@ a 48 x 90 pop-out window with a full-window background picture, the Offset knob 
   svgsize  Probe SVG Size: how an SVG's own width and height decide its drawn size: the
            background at 10x its size, and one circle at 8, 24, 48 and 200 px and with no
            size, each in a 12 x 12 rect (and one 20 x 8).
+  button   Probe LED Button: a clean mock-up of LED buttons (A to E) on a 48 x 60 plate whose
+           background uses 4 viewBox units per grid unit and outlines every control's rect.
   native   Probe LED Builtin: Bitwig's own LED item (1723) bound to a value_led_atom (189) fed
            from each output, and thirteen LEDs with colour indices 0 to 12 (14 is not a colour). The atom's fields and
            types are guesses from the codec's names list (value#477).
@@ -61,6 +63,7 @@ def make_extend(variant):
     def extend(body, main, items, pending, control, core, **_):
         children = body["fields"]["child_components#173"]["value"]
         window, expressions = [], []
+        size = {"w": WIDTH, "h": 60 if variant == "button" else HEIGHT}
 
         def place(cid, name, model, rect, fields=None):
             item = m.panel_item(cid, name, model, pending, fields or {})
@@ -106,7 +109,97 @@ def make_extend(variant):
             "label_color#7056": v("Int16", 6), "pie_color#7057": v("Int16", 6),
             "show_value_popup#10569": v("Bool", True), "show_value_popup_above#12359": v("Bool", False)})
 
-        if variant == "svgsize":
+        if variant == "button":
+            # Probe SVG Size: an image is drawn at its viewBox size in pixels (width and height
+            # are ignored), and a grid unit is about 4 px. So this window's background uses
+            # PX = 4 viewBox units per grid unit and outlines every control's rect: if the
+            # outlines sit exactly on the controls, the scale is right.
+            mode = selector.mode_choice()
+            children.insert(0, {"Object": mode})
+            window.clear()
+            px, w, h = 4, size["w"], size["h"]
+            outlines, texts = [], []
+
+            def box(rect):
+                x, y, bw, bh = rect
+                outlines.append(f'<rect x="{x * px + 0.5}" y="{y * px + 0.5}" width="{bw * px - 1}" '
+                                f'height="{bh * px - 1}" fill="none" stroke="#3A3B3F" stroke-width="1"/>')
+                return rect
+
+            def legend(text, x, y, size=9, anchor="start"):
+                texts.append(f'<text x="{x * px}" y="{y * px}" fill="#C8C8C8" font-size="{size}" '
+                             f'font-family="sans-serif" text-anchor="{anchor}">{text}</text>')
+
+            def led_images(rect, i_lit):
+                """A dim LED, and one lit copy per setting (its own colour), or only setting i_lit's."""
+                x, y, bw, bh = rect
+                vb = f'viewBox="0 0 {bw * px} {bh * px}"'
+                cx, cy, r = bw * px / 2, bh * px / 2, min(bw, bh) * px * 0.38
+                image(f'<svg {NS} {vb}><circle cx="{cx}" cy="{cy}" r="{r}" fill="#303034" '
+                      f'stroke="#111111" stroke-width="1"/></svg>', rect)
+                for i, colour in enumerate(COLOURS):
+                    if i_lit is not None and i != i_lit:
+                        continue
+                    lit = image(f'<svg {NS} {vb}><circle cx="{cx}" cy="{cy}" r="{r + 1.5}" fill="{colour}" '
+                                f'opacity="0.25"/><circle cx="{cx}" cy="{cy}" r="{r}" fill="{colour}" '
+                                f'stroke="#111111" stroke-width="1"/></svg>', rect)
+                    shown_when(lit, f"MODE == {i}", i == 0)
+
+            def popup(rect, style):
+                place(1714, "popup_chooser_panel_item", mode, box(rect), {
+                    "attribute_id#11012": v("Int16", 457), "title#6241": v("String", ""),
+                    "label_style#6262": v("Byte", 0), "style#6266": v("Byte", style),
+                    "color#7528": v("Int16", 6)})
+
+            def keys(rect, style):
+                place(1712, "button_group_chooser_panel_item", mode, box(rect), {
+                    "attribute_id#11012": v("Int16", 457), "title#6241": v("String", ""),
+                    "is_horizontal#6255": v("Bool", True), "break_count#6256": v("Byte", 0),
+                    "label_style#6257": v("Byte", 0), "button_style#7548": v("Byte", style),
+                    "color#10143": v("Int16", 6)})
+
+            legend("LED BUTTONS", w / 2, 4, 11, "middle")
+            # A: one LED in the setting's colour, the setting's name beside it (plain-text popup).
+            legend("A", 2, 10)
+            led_images(box((6, 7, 4, 4)), None)
+            popup((11, 8, 14, 3), 3)
+            # B: one LED, a stepper beside it.
+            legend("B", 2, 18)
+            led_images(box((6, 15, 4, 4)), None)
+            popup((11, 16, 20, 3), 6)
+            # C: one LED, plain-text keys beside it.
+            legend("C", 2, 26)
+            led_images(box((6, 23, 4, 4)), None)
+            keys((11, 23, 30, 4), 1)
+            # D: as on the hardware's mode rows: one LED per setting, lit in its own colour when
+            # selected, with plain-text keys under them.
+            legend("D", 2, 35)
+            for i in range(3):
+                led_images(box((13 + i * 10, 31, 4, 4)), i)
+            keys((9, 36, 30, 4), 1)
+            # E: as D, framed keys.
+            legend("E", 2, 46)
+            for i in range(3):
+                led_images(box((13 + i * 10, 42, 4, 4)), i)
+            keys((9, 47, 30, 4), 0)
+            label_rect = box((12, 54, 8, 6))
+            place(1687, "knob_panel_item", control, label_rect, {
+                "attribute_id#11012": v("Byte", 255), "title#6241": v("String", ""),
+                "knob_size#6223": v("Byte", 1), "knob_style#7055": v("Byte", 3),
+                "label_color#7056": v("Int16", 6), "pie_color#7057": v("Int16", 6),
+                "show_value_popup#10569": v("Bool", True), "show_value_popup_above#12359": v("Bool", False)})
+            legend("Offset", 2, 58)
+            # Edge ticks every 4 grid units, to check the scale at a glance.
+            ticks = "".join(f'<line x1="0" y1="{y * px}" x2="{px}" y2="{y * px}" stroke="#6A6C72" stroke-width="1"/>'
+                            for y in range(0, h + 1, 4))
+            background = (f'<svg {NS} viewBox="0 0 {w * px} {h * px}">'
+                          f'<rect width="{w * px}" height="{h * px}" fill="#1E1F22"/>'
+                          f'<rect x="0.5" y="0.5" width="{w * px - 1}" height="{h * px - 1}" fill="none" '
+                          f'stroke="#8A8C92" stroke-width="1"/>{ticks}{"".join(outlines)}{"".join(texts)}</svg>')
+            window.insert(0, {"Object": m.panel_item(1719, "image_panel_item", None, pending, {
+                "filename#6258": v("String", ""), "svg_data#6259": v("String", background)})})
+            window[0]["Object"]["fields"]["layout_settings#6226"] = v("Object", m.layout(0, 0, w, h))
+        elif variant == "svgsize":
             # Probe LED Drawn showed a 144 x 270 px background drawn at about that size, centred
             # in its 48 x 90 rect, not filling it. Does a larger intrinsic size shrink to fit?
             # Each test image is the same circle, 12 x 12 rect, at a different intrinsic size.
@@ -197,8 +290,8 @@ def make_extend(variant):
 
         front = scope.copy.deepcopy(main)
         front["fields"]["root_item#6212"]["value"]["fields"]["items#6221"] = v("ObjectList", window)
-        front["fields"].update({"name#6211": v("String", "Front"), "width#6232": v("Byte", WIDTH),
-                                "height#6233": v("Byte", HEIGHT),
+        front["fields"].update({"name#6211": v("String", "Front"), "width#6232": v("Byte", size["w"]),
+                                "height#6233": v("Byte", size["h"]),
                                 "expressions#6277": v("ObjectList", expressions)})
 
         # The slot: four arrows (2 x 2) and the pop-out button, which owns the window.

@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "projectId": "lambda.probe-led-button",
+  "name": "Probe LED Button",
+  "surface": "modulator",
+  "target": {
+    "bitwigVersion": "6.1.10",
+    "platform": "windows-x86_64"
+  },
+  "identity": {
+    "uuid": "6d168177-4b7d-4577-85ec-2d3eeac8cf5a",
+    "creator": "lambda-series",
+    "category": "Math"
+  },
+  "presentation": {
+    "type": "modulator",
+    "description": "Probe: a clean mock-up of LED buttons on a scaled background."
+  },
+  "sources": {
+    "nitro": [
+      "probe.nitro"
+    ]
+  },
+  "adapter": {
+    "type": "external-builder",
+    "argv": [
+      "python",
+      "{workspace}/build.py",
+      "--output",
+      "{output}"
+    ]
+  },
+  "output": {
+    "path": "build/windows-6.1.10/Probe LED Button.bwmodulator",
+    "libraryPath": "My Modulators/Probe LED Button.bwmodulator"
+  },
+  "preflight": {
+    "profile": "source-document"
+  }
+}
