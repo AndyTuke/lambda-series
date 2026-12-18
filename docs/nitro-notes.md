@@ -79,7 +79,7 @@ Research findings from 2026-12-18, for building λ-series devices. Check version
 - **Button-group and popup styles (Andy, 2026-12-18, Probe Cycle Styles).** A colour-LED picture shown by `MODE == i` follows the choice. Looks:
   - **Button group (1712) `button_style`:** 0 and 4 are framed buttons with the selected one white. 1 is plain text with the selected one bright. 2 and 3 are plain text in other tones.
   - **Popup (1714) `style`:** 0 and 4 are framed with a ▾. 1 is ▾ with no frame. 2 is a dark box with text. 3 is plain text. 5 is underlined in orange. 6 is "◀ Loop ▶", a stepper. 7, the one we use, is text with no frame.
-  - Andy reports that something toggles. Which style steps with one click is being checked.
+  - **All of these styles change the choice (Andy).** Every button-group style and every popup style changed Mode, and the colour LED followed it. So any of them can sit next to a drawn colour LED as its click control. The overall look could not be judged, because the background SVG drew as a narrow box (see LEDs, above).
 - **A toggle (1702) bound to a three-way choice does not change it (Andy, Probe Cycle Toggle).** Clicking any of styles 0 to 3 left Mode on AD, and the colour LED stayed green. Toggle styles look like this: 0 is a framed button, 1 a dark box, 2 and 3 plain text. Toggles are for booleans only.
 - **Bitwig only resolves an `ObjectRef` to an object it has already read (2026-12-18).**
   - **The error:** Probe Scope failed to load with "Index 74 out of bounds for length 66". A popup-panel button (1726) in Main referred to the Big panel, which came later in the file.
