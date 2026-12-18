@@ -25,7 +25,8 @@ SHADER = (HERE / "scope.sksl").read_text(encoding="utf-8")
 
 def make_extend(resize=None):
     """resize: None (Probe Scope), "grid" (Big gets the resizeable flags) or "surface"
-    (the flags, and the drawing surface is Big's root item, with no grid around it)."""
+    (the flags, and the drawing surface is Big's root item, with no grid around it) or
+    "expand" (as surface, and the expand arrow opens Big instead of Detail)."""
     return lambda **kw: extend(resize=resize, **kw)
 
 
@@ -68,12 +69,13 @@ def extend(body, main, items, pending, control, core, resize=None):
                                 "height#6233": v("Byte", height), "expressions#6277": v("ObjectList", [])})
         return panel
 
-    big = new_panel("Big", 72, 53, [] if resize == "surface" else [surface((0, 0, 72, 53))])
+    bare = resize in ("surface", "expand")  # the drawing surface is the panel's root
+    big = new_panel("Big", 72, 53, [] if bare else [surface((0, 0, 72, 53))])
     if resize:
         # Field names from the codec's public names list ("panel width resizeable flag").
         big["fields"]["width_is_resizeable#10404"] = v("Bool", True)
         big["fields"]["height_is_resizeable#10405"] = v("Bool", True)
-    if resize == "surface":
+    if bare:
         big["fields"]["root_item#6212"] = v("Object", surface((0, 0, 72, 53))["Object"])
 
     # Main: keep the name field and arrow (rows 0 to 3); a drawing and its opener below.
@@ -99,7 +101,8 @@ def extend(body, main, items, pending, control, core, resize=None):
     panels += [big_entry, {"Object": detail}]  # Main (owns Big), Big, then Detail
     reference = v("ObjectRef", 0)
     body["fields"]["detail_panel#6695"] = reference
-    pending.append((reference, detail))
+    # "expand": the expand arrow points at the resizeable Big panel instead of Detail.
+    pending.append((reference, big if resize == "expand" else detail))
 
 
 if __name__ == "__main__":
