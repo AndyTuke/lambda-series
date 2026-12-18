@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "projectId": "lambda.probe-out4",
+  "name": "Probe Out 4",
+  "surface": "modulator",
+  "target": {
+    "bitwigVersion": "6.1.10",
+    "platform": "windows-x86_64"
+  },
+  "identity": {
+    "uuid": "12cf53b6-aef8-4928-ba03-33c5807daae7",
+    "creator": "lambda-series",
+    "category": "Math"
+  },
+  "presentation": {
+    "type": "modulator",
+    "description": "Probe: 4 audio outputs from one core (output k ramps k times per bar), to test the four-output limit."
+  },
+  "sources": {
+    "nitro": [
+      "probe.nitro"
+    ]
+  },
+  "adapter": {
+    "type": "external-builder",
+    "argv": [
+      "python",
+      "{workspace}/build.py",
+      "--output",
+      "{output}"
+    ]
+  },
+  "output": {
+    "path": "build/windows-6.1.10/Probe Out 4.bwmodulator",
+    "libraryPath": "My Modulators/Probe Out 4.bwmodulator"
+  },
+  "preflight": {
+    "profile": "source-document"
+  }
+}

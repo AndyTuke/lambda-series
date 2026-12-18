@@ -53,10 +53,11 @@ KNOB = ("knob",)
 
 def build_document(project: dict, binary: bytes, profile: dict, outputs: int,
                    labels: list[str] | None = None, wiring: list[tuple] | None = None,
-                   native: bool = False) -> dict:
+                   native: bool = False, compact: bool = False) -> dict:
     """`wiring` has one entry per Nitro input, in declared order: KNOB (the Offset
     knob), ("transport", outport) or ("note",). Default: one Offset knob.
-    `native` selects the host's native ABI for double and note-event ports."""
+    `native` selects the host's native ABI for double and note-event ports.
+    `compact` drops the name fields and packs the arrows 3 across (up to 15)."""
     wiring = wiring or [KNOB]
     labels = labels or [f"Out{i + 1}" for i in range(outputs)]
     has_knob = KNOB in wiring
@@ -122,6 +123,13 @@ def build_document(project: dict, binary: bytes, profile: dict, outputs: int,
         names.append(name_value)
         sources.append(source)
         y = i * ROW_HEIGHT
+        if compact:
+            arrow = m.panel_item(1717, "mapping_source_panel_item", source, pending, {
+                "attribute_id#11012": v("Byte", 255), "title#6241": v("String", ""),
+                "filename#6258": v("String", "")})
+            arrow["fields"]["layout_settings#6226"] = v("Object", m.layout((i % 3) * 6, (i // 3) * 3, 5, 3))
+            items.append({"Object": arrow})
+            continue
         text = m.panel_item(1762, "text_field_panel_item", name_value, pending, {
             "multiline#6402": v("Bool", False), "horizontal_alignment#6684": v("Byte", 0),
             "style#6685": v("Byte", 0)})
@@ -134,6 +142,8 @@ def build_document(project: dict, binary: bytes, profile: dict, outputs: int,
 
     # Offset label and knob under the arrows (only when wired).
     y = outputs * ROW_HEIGHT
+    if has_knob and compact:
+        raise ValueError("compact layout has no room for the Offset knob")
     if has_knob:
         label = m.panel_item(1683, "label_panel_item", None, pending, {
             "text#6219": v("String", "Offset"), "color#6520": v("Byte", 6),

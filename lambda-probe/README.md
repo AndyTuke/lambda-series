@@ -35,3 +35,11 @@ Two more modulators, three outputs each (the gate blocks four or more audio outp
 - **Vel**: last velocity, clamped to 1. If soft and hard notes give different values, velocity is 0 to 1; if every note gives 1, it is on a 0 to 127 scale.
 
 Report: does each device load, does each output move as described, and does anything stay at 0?
+
+## Output-count ladder (#24): Probe Out 4, 5, 6 and 8
+
+One core with 4, 5, 6 or 8 audio outputs, to find out whether Blueprint's four-output rule (NITRO014) is real on Windows 6.1.10. The gate only warns for modulators, so these build and pass. They read the host beat position, so **start the transport**: output k is a 0 to 1 ramp that repeats k times per 4 beat bar. Arrows are in reading order, three across, with no name fields.
+
+SHA-256: Out 4 `6d01b025...5d68`, Out 5 `43c29cff...a2ca`, Out 6 `d2e0aca7...4734`, Out 8 `554c1533...db05a`.
+
+Load them one at a time, lowest first, and note what happens: does Bitwig crash, refuse to load, load with dead arrows, or work with every arrow driving its own parameter?
