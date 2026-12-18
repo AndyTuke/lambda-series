@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "projectId": "lambda.probe-led",
+  "name": "Probe LED Drawn",
+  "surface": "modulator",
+  "target": {
+    "bitwigVersion": "6.1.10",
+    "platform": "windows-x86_64"
+  },
+  "identity": {
+    "uuid": "611f0dbd-30bd-4b36-abbf-cb2a132b492e",
+    "creator": "lambda-series",
+    "category": "Math"
+  },
+  "presentation": {
+    "type": "modulator",
+    "description": "Probe: LEDs painted by live drawings over a background picture."
+  },
+  "sources": {
+    "nitro": [
+      "probe.nitro"
+    ],
+    "sksl": [
+      "led_row.sksl",
+      "led_one.sksl"
+    ]
+  },
+  "adapter": {
+    "type": "external-builder",
+    "argv": [
+      "python",
+      "{workspace}/build.py",
+      "--output",
+      "{output}"
+    ]
+  },
+  "output": {
+    "path": "build/windows-6.1.10/Probe LED Drawn.bwmodulator",
+    "libraryPath": "My Modulators/Probe LED Drawn.bwmodulator"
+  },
+  "preflight": {
+    "profile": "source-document"
+  }
+}
