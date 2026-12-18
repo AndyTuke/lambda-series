@@ -1,0 +1,33 @@
+// Probe Ebb Check result: input <progress, largest difference / tolerance, result, case/11>.
+// Top: a big disc, grey while running, green when every value matched, red when one did not.
+// Middle: the progress bar. Bottom: the largest difference as a bar (full width = 2 x tolerance,
+// the white tick = the tolerance), green while under the tolerance, red over it.
+uniform float4 audioLow;
+
+half4 main(float2 fragCoord) {
+    float2 size = iResolution.xy;
+    float3 colour = float3(0.118, 0.122, 0.133);
+    float2 centre = float2(size.x * 0.5, size.y * 0.3);
+    float radius = min(size.x, size.y) * 0.22;
+    if (length(fragCoord - centre) < radius) {
+        colour = float3(0.35, 0.35, 0.37);
+        if (audioLow.z > 0.5) colour = float3(0.2, 0.85, 0.3);
+        if (audioLow.z < -0.5) colour = float3(0.95, 0.2, 0.15);
+    }
+    float margin = size.x * 0.08;
+    float width = size.x - 2.0 * margin;
+    float x = (fragCoord.x - margin) / width;
+    float barHeight = size.y * 0.07;
+    float y1 = size.y * 0.62;
+    if (fragCoord.y > y1 && fragCoord.y < y1 + barHeight && x >= 0.0 && x <= 1.0) {
+        colour = x < audioLow.x ? float3(0.75, 0.75, 0.78) : float3(0.22, 0.22, 0.24);
+    }
+    float y2 = size.y * 0.8;
+    if (fragCoord.y > y2 && fragCoord.y < y2 + barHeight && x >= 0.0 && x <= 1.0) {
+        float level = clamp(audioLow.y * 0.5, 0.0, 1.0);
+        float3 bar = audioLow.y < 1.0 ? float3(0.2, 0.85, 0.3) : float3(0.95, 0.2, 0.15);
+        colour = x < level ? bar : float3(0.22, 0.22, 0.24);
+        if (abs(x - 0.5) * width < 1.0) colour = float3(1.0, 1.0, 1.0);
+    }
+    return half4(half3(colour), 1.0);
+}

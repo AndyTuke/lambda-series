@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "projectId": "lambda.probe-ebb-check",
+  "name": "Probe Ebb Check",
+  "surface": "modulator",
+  "target": {
+    "bitwigVersion": "6.1.10",
+    "platform": "windows-x86_64"
+  },
+  "identity": {
+    "uuid": "9d3f5a61-2c7e-4b8a-a1d4-6e0f8c2b7135",
+    "creator": "lambda-series",
+    "category": "Math"
+  },
+  "presentation": {
+    "type": "modulator",
+    "description": "Probe: runs the λ Ebb Nitro DSP through a fixed script and compares it with the C++ port."
+  },
+  "sources": {
+    "nitro": [
+      "probe.nitro"
+    ],
+    "sksl": [
+      "plate.sksl",
+      "result.sksl"
+    ]
+  },
+  "adapter": {
+    "type": "external-builder",
+    "argv": [
+      "python",
+      "{workspace}/build.py",
+      "--output",
+      "{output}"
+    ]
+  },
+  "output": {
+    "path": "build/windows-6.1.10/Probe Ebb Check.bwmodulator",
+    "libraryPath": "My Modulators/Probe Ebb Check.bwmodulator"
+  },
+  "preflight": {
+    "profile": "source-document"
+  }
+}

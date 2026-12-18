@@ -20,6 +20,9 @@ a 48 x 90 pop-out window with a full-window background picture, the Offset knob 
            in Polarity's Step Sequencer: a trigger under the LED fires a second core
            (writer.nitro in the workspace) that sends the next mode to a settable decimal. Read:
            the writer reads Mode (a loop in the graph). Count: it keeps its own count.
+  ebb-check
+           Probe Ebb Check: the λ Ebb Nitro DSP run through a fixed script and compared with the
+           C++ port (../ebb-check); the window shows the result as one drawing.
   native   Probe LED Builtin: Bitwig's own LED item (1723) bound to a value_led_atom (189) fed
            from each output, and thirteen LEDs with colour indices 0 to 12 (14 is not a colour). The atom's fields and
            types are guesses from the codec's names list (value#477).
@@ -71,6 +74,8 @@ def make_extend(variant):
         children = body["fields"]["child_components#173"]["value"]
         window, expressions = [], []
         size = {"w": WIDTH, "h": 60 if variant in ("button", "click", "cycle-read", "cycle-count") else HEIGHT}
+        if variant == "ebb-check":
+            size["h"] = 45
 
         def place(cid, name, model, rect, fields=None):
             item = m.panel_item(cid, name, model, pending, fields or {})
@@ -219,6 +224,26 @@ def make_extend(variant):
                 "knob_size#6223": v("Byte", 1), "knob_style#7055": v("Byte", 3),
                 "label_color#7056": v("Int16", 6), "pie_color#7057": v("Int16", 6),
                 "show_value_popup#10569": v("Bool", True), "show_value_popup_above#12359": v("Bool", False)})
+        elif variant == "ebb-check":
+            # Probe Ebb Check: the result of the self-check core as one drawing (result.sksl in the
+            # workspace): disc grey while running, then green (pass) or red (fail); the progress
+            # bar; the largest difference against the tolerance.
+            window.clear()
+            px = 4
+            place(5517, "", drawing((WORKSPACE["path"] / "plate.sksl").read_text(encoding="utf-8")),
+                  (0, 0, size["w"], size["h"]))
+            place(5517, "", drawing((WORKSPACE["path"] / "result.sksl").read_text(encoding="utf-8")),
+                  (4, 5, 40, 32))
+
+            def svg_text(rect, text, colour="#C8C8C8", size_px=7):
+                x, y, bw, bh = rect
+                image(f'<svg {NS} viewBox="0 0 {bw * px} {bh * px}"><text x="{bw * px / 2}" y="{bh * px * 0.7}" '
+                      f'fill="{colour}" font-size="{size_px}" font-family="sans-serif" '
+                      f'text-anchor="middle">{text}</text></svg>', rect)
+
+            svg_text((2, 1, 44, 4), "EBB SELF-CHECK", size_px=9)
+            svg_text((2, 38, 44, 3), "green = Nitro matches C++", "#8A8C92", 6)
+            svg_text((2, 41, 44, 3), "bottom bar: difference (tick = limit)", "#8A8C92", 6)
         elif variant == "click":
             # Andy: "an LED which you click on, and the graphic beneath", as on the clones: a round
             # LED button whose ring lights in the setting's colour, the legend printed in the same
