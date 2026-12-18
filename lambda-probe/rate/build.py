@@ -6,7 +6,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lambda-common"))
 import modulator_build  # noqa: E402
 
-LABELS = ["Alive", "F4", "F256"]
+LABELS = ["Alive", "F16", "F1024"]
 WIRING = [("transport", 1), ("transport", 2)]
 
 if __name__ == "__main__":

@@ -8,8 +8,8 @@ component lambda_probe_rate
     audio_inport f32 beats_per_frame;
 
     audio_outport f32 out0;   // 1 once the beat position has been seen moving, else 0
-    audio_outport f32 out1;   // frames per call / 4, clamped to 1 (1 frame = 0.25)
-    audio_outport f32 out2;   // frames per call / 256, clamped to 1
+    audio_outport f32 out1;   // frames per call / 16, clamped to 1 (small block sizes)
+    audio_outport f32 out2;   // frames per call / 1024, clamped to 1 (typical block sizes)
 
     f64 last_beat = 0.0;
     f32 frames = 0.0;
@@ -27,7 +27,7 @@ component lambda_probe_rate
         }
 
         out0 = alive;
-        out1 = fmin(1.0, frames / 4.0);
-        out2 = fmin(1.0, frames / 256.0);
+        out1 = fmin(1.0, frames / 16.0);
+        out2 = fmin(1.0, frames / 1024.0);
     }
 }
