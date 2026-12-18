@@ -9,7 +9,7 @@ Two tiny modulators that answer one question: **can a Nitro modulator have sever
 
 Both have an **Offset** knob (-100% to +100%) that moves every output by up to 25%, which also proves the outputs are live and gives the Nitro core a connected input (the live compiler recurses on inputless constant cores).
 
-**Build and check** (from the blueprint clone, environment as in `tools/nitro/README.md`): `python scripts/modulator_preflight.py D:\Dev\lambda-series\lambda-probe\one --compiler-inputs <compiler-inputs.json>`, same for `two`, then run each workspace's `build.py`. Both passed offline on 2026-12-18 (semantic probe skipped for 6.1.10). The artifacts' SHA-256: One `0d950dbb...1eeb`, Two `57bde30f...50e7` (full-range rebuild: Out1 = 0.5 + 0.5 × Offset, Out2 = 0.5 − 0.5 × Offset).
+**Build and check** (from the blueprint clone, environment as in `tools/nitro/README.md`): `python scripts/modulator_preflight.py D:\Dev\lambda-series\lambda-probe\one --compiler-inputs <compiler-inputs.json>`, same for `two`, then run each workspace's `build.py`. Both passed offline on 2026-12-18 (semantic probe skipped for 6.1.10). The artifacts' SHA-256: One `f41e5508...3882`, Two `f2f9c3ed...9f1f` (bipolar rebuild: Out1 = Offset, Out2 = −Offset, both −1 to +1).
 
 ## Test in Bitwig 6.1.10 (through Patchbay)
 

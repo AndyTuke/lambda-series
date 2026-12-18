@@ -9,7 +9,7 @@ component lambda_probe_two
 
     process
     {
-        out0 = 0.5 + 0.5 * offset;
-        out1 = 0.5 - 0.5 * offset;
+        out0 = offset;
+        out1 = -offset;
     }
 }

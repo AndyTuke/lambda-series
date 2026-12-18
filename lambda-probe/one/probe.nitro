@@ -1,4 +1,4 @@
-// Probe: one modulation output, a fixed level shifted by the Offset knob (full range).
+// Probe: one modulation output, a fixed level shifted by the Offset knob (bipolar, -1 to +1).
 // The connected input is the seed the Bitwig live compiler needs.
 component lambda_probe_one
 {
@@ -8,6 +8,6 @@ component lambda_probe_one
 
     process
     {
-        out0 = 0.5 + 0.5 * offset;
+        out0 = offset;
     }
 }
