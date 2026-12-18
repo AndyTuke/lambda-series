@@ -71,6 +71,11 @@ Research findings from 2026-12-18, for building λ-series devices. Check version
   - **Recall:** the mapping onto the window's knob survives save, full close and reopen.
   - **Size:** a 48x90 window (Probe Front Tall) opens and works, so the pop-out panel is not limited to a device panel's 53 rows.
   - **Not resizeable,** since the resizeable flags were off. Turning them on would only add empty space, because a grid does not scale (Probe Resize Grid). Keep the front panel fixed size.
+- **LEDs (Andy, 2026-12-18).**
+  - **Drawn LEDs work (Probe LED Drawn).** SkSL LEDs, green for positive and red for negative, follow the outputs. Both work as one row-drawing and as separate one-LED drawings. A drawing that returns `half4(0)` outside the LED is transparent: whatever is below shows through.
+  - **SVG `<text>` draws.**
+  - **A full-window background SVG did not fill its 48x90 rect.** It drew at about its own width and height (144 x 270 px), centred in the rect. So an image is drawn at its SVG's intrinsic size, at least when that is smaller than the rect. Probe SVG Size tests whether a larger intrinsic size shrinks to fit.
+  - **Built-in LED (1723):** its `color#10432` is an enum (`display_color`). Bitwig rejects 14 ("Unknown enum value with id 14"). The values 0 to 12 even were read without error, and so were the guessed `value_led_atom` (189) fields (settings with a connection from a core output, channel_count, oversampling, preset_identifier, `value#477` Double). Rebuilt with colours 0 to 12; the result is pending.
 - **Bitwig only resolves an `ObjectRef` to an object it has already read (2026-12-18).**
   - **The error:** Probe Scope failed to load with "Index 74 out of bounds for length 66". A popup-panel button (1726) in Main referred to the Big panel, which came later in the file.
   - **The fix:** the first item that needs an object owns it inline, and later uses refer back to it, as the note-proxy wiring does. The panel list can hold an `ObjectRef` entry.

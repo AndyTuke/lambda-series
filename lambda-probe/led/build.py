@@ -8,6 +8,9 @@ a 48 x 90 pop-out window with a full-window background picture, the Offset knob 
   drawn    Probe LED Drawn: LEDs painted by live drawings (led_row.sksl, led_one.sksl), green
            for positive and red for negative, transparent outside the LED. Over the background
            picture: does the picture show around them? Is a full-window SVG drawn?
+  svgsize  Probe SVG Size: how an SVG's own width and height decide its drawn size: the
+           background at 10x its size, and one circle at 8, 24, 48 and 200 px and with no
+           size, each in a 12 x 12 rect (and one 20 x 8).
   native   Probe LED Builtin: Bitwig's own LED item (1723) bound to a value_led_atom (189) fed
            from each output, and thirteen LEDs with colour indices 0 to 12 (14 is not a colour). The atom's fields and
            types are guesses from the codec's names list (value#477).
@@ -103,7 +106,29 @@ def make_extend(variant):
             "label_color#7056": v("Int16", 6), "pie_color#7057": v("Int16", 6),
             "show_value_popup#10569": v("Bool", True), "show_value_popup_above#12359": v("Bool", False)})
 
-        if variant == "drawn":
+        if variant == "svgsize":
+            # Probe LED Drawn showed a 144 x 270 px background drawn at about that size, centred
+            # in its 48 x 90 rect, not filling it. Does a larger intrinsic size shrink to fit?
+            # Each test image is the same circle, 12 x 12 rect, at a different intrinsic size.
+            window.pop(0)
+            window.insert(0, {"Object": m.panel_item(1719, "image_panel_item", None, pending, {
+                "filename#6258": v("String", ""),
+                "svg_data#6259": v("String", BACKGROUND.replace('width="144" height="270"',
+                                                                'width="1440" height="2700"'))})})
+            window[0]["Object"]["fields"]["layout_settings#6226"] = v("Object", m.layout(0, 0, WIDTH, HEIGHT))
+            for i, px in enumerate((8, 24, 48, 200)):
+                x, y = 2 + (i % 2) * 23, 6 + (i // 2) * 20
+                label(f"{px} px", (x, y, 20, 3))
+                image(f'<svg {NS} width="{px}" height="{px}" viewBox="0 0 16 16">'
+                      '<rect x="0.5" y="0.5" width="15" height="15" fill="none" stroke="#ffffff" stroke-width="0.5"/>'
+                      '<circle cx="8" cy="8" r="6" fill="#ffaa00"/></svg>', (x, y + 3, 12, 12))
+            no_size = (f'<svg {NS} viewBox="0 0 16 16"><rect x="0.5" y="0.5" width="15" height="15" '
+                       'fill="none" stroke="#ffffff" stroke-width="0.5"/><circle cx="8" cy="8" r="6" fill="#33ff55"/></svg>')
+            label("no size", (2, 46, 20, 3))
+            image(no_size, (2, 49, 12, 12))
+            label("wide box", (25, 46, 20, 3))
+            image(no_size, (25, 49, 20, 8))
+        elif variant == "drawn":
             row = (HERE / "led_row.sksl").read_text(encoding="utf-8")
             one = (HERE / "led_one.sksl").read_text(encoding="utf-8")
             label("Drawn row: out 1 to 4", (2, 5, 44, 3))
