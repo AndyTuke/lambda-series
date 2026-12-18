@@ -18,6 +18,7 @@ To come with the first device: the Nitro toolchain (from Polarity's Device Bluep
 ## Target
 
 - **Bitwig devices through Patchbay.** Each device is a `.bwdevice`, `.bwmodulator` or `.bwmodule` built from Nitro source and loaded by Patchbay's Framework: Nitro Devices. Bitwig does not load these on its own.
+- **Platform: Windows x64** (Andy's machine, 2026-12-18). Linux x64 and macOS are possible later (Patchbay supports both) but each needs that platform's Bitwig JARs and a live test.
 - **One exact Bitwig version and platform per build target.** Record the target (for example Windows x64, Bitwig 6.1.7) in each device's build manifest. A new Bitwig release is a new target, checked before it is claimed.
 - **Port, then prove.** Each port is checked offline against the upstream C++, sample by sample where the DSP is deterministic (the approach Macro 24 used). Bitwig runs Nitro with fast-math, so allow for small drift and note it.
 - **Keep factory material out of Git:** Bitwig JARs, decompiled code, keys and generated device files (as the Device Blueprints rules say).
@@ -54,7 +55,7 @@ Every commit message has: a subject (with the stage or area), **Issues** (`Close
 
 - `third_party/eurorack` is a pinned submodule. Never edit it.
 - **Free and as-is, never sold** (Andy, 2026-12-17). No support promise. Patchbay is not affiliated with Bitwig; say so wherever the devices are offered.
-- **Licence: AGPLv3** (see [LICENSE](LICENSE)). Chosen 2026-12-17 because of JUCE; JUCE is gone, so the choice is open again (backlog). Upstream MIT code is compatible. The GPLv3 modules (Edges, Grids, Branches) need porting off `avrlib` and keep their notices. Hardware designs are CC-BY-SA-3.0: credit them and read docs/modules.md before modelling a circuit. Check the licences of any Device Blueprints tools we copy in (some are GPL-3.0-only).
+- **Licence: AGPLv3** (see [LICENSE](LICENSE)). Kept by Andy 2026-12-18 for the Bitwig version; releases are freeware. AGPLv3 needs the source available to anyone who receives a device, so the repo goes public (or source is offered) with the first release. Upstream MIT code is compatible. The GPLv3 modules (Edges, Grids, Branches) need porting off `avrlib` and keep their notices. Hardware designs are CC-BY-SA-3.0: credit them and read docs/modules.md before modelling a circuit. Check the licences of any Device Blueprints tools we copy in (some are GPL-3.0-only).
 - Never use "Mutable Instruments" or an upstream module name in a device's display name, ID or marketing. Folder names (`lambda-<module>`), source file names and credit lines may name the original; Andy (2026-12-17): "we will go with the MI names until we think of our own". Anything released needs real names first.
 - **Panels.** Lay each device's controls out where they are on the hardware panel (positions in mm from the upstream panel drawing, read with `tools/panel_holes.py`), scaled to Bitwig's panel grid. Never copy the upstream artwork.
 - Device UUIDs and stable parameter identifiers are fixed once released. Never change them.
