@@ -1,0 +1,330 @@
+    // Slope generator: port of tides2/poly_slope_generator.h and .cc (Tides 2, Emilie Gillet, MIT).
+    // Line-for-line copy of port/slope_generator.h, which is checked against the upstream code.
+    // Control range only. Needs tables.nitrofrag, ramp_generator.nitrofrag and ramp_shaper.nitrofrag.
+    // Ramp modes 0 AD, 1 looping, 2 AR; output modes 0 gates, 1 amplitude, 2 slope/phase, 3 frequency.
+
+    // The frequency mode's ratios for the control range, 21 rows of 4 channels, chosen by Shift.
+    f32[84] sg_ratio_table = [
+        1.0, 0.5, 0.25, 0.125,
+        1.0, 0.5, 0.33333333, 0.2,
+        1.0, 0.5, 0.33333333, 0.25,
+        1.0, 0.66666666, 0.5, 0.25,
+        1.0, 0.66666666, 0.5, 0.33333333,
+        1.0, 0.75, 0.66666666, 0.5,
+        1.0, 0.8, 0.66666666, 0.5,
+        1.0, 0.8, 0.75, 0.5,
+        1.0, 0.8, 0.75, 0.66666666,
+        1.0, 0.909090909091, 0.857142857143, 0.8,
+        1.0, 1.0, 1.0, 1.0,
+        1.0, 1.09090909091, 1.142857143, 1.2,
+        1.0, 1.25, 1.33333333, 1.5,
+        1.0, 1.25, 1.33333333, 2.0,
+        1.0, 1.25, 1.5, 2.0,
+        1.0, 1.33333333, 1.5, 2.0,
+        1.0, 1.5, 2.0, 3.0,
+        1.0, 1.5, 2.0, 4.0,
+        1.0, 2.0, 3.0, 4.0,
+        1.0, 2.0, 3.0, 5.0,
+        1.0, 2.0, 4.0, 8.0
+    ];
+    i32[84] sg_q_table = [
+        1, 2, 4, 8,
+        1, 2, 3, 5,
+        1, 2, 3, 4,
+        1, 3, 2, 4,
+        1, 3, 2, 3,
+        1, 4, 3, 2,
+        1, 5, 3, 2,
+        1, 5, 3, 2,
+        1, 5, 4, 3,
+        1, 11, 7, 5,
+        1, 1, 1, 1,
+        1, 11, 7, 5,
+        1, 4, 3, 2,
+        1, 4, 3, 2,
+        1, 4, 3, 2,
+        1, 3, 2, 1,
+        1, 2, 1, 1,
+        1, 2, 1, 1,
+        1, 1, 1, 1,
+        1, 1, 1, 1,
+        1, 1, 1, 1
+    ];
+
+    // Parameter states (the upstream glides), the ratio quantizer and the two-pole smoothing filter.
+    f32 sg_frequency = 0.01;
+    f32 sg_pw = 0.0;
+    f32 sg_shift = 0.0;
+    f32 sg_shape = 0.0;
+    f32 sg_fold = 0.0;
+    i32 sg_ratio_index = 0;
+    f32[4] sg_lp1;
+    f32[4] sg_lp2;
+
+    // Working space: each channel's pulse width.
+    f32[4] sg_per_channel_pw;
+
+    // The four outputs of the last call, in the hardware's volts (looping +-5, AD and AR 0 to 8).
+    f32[4] sg_out;
+
+    void sg_reset()
+    {
+        for (i32 i = 0; i < 4; ++i)
+        {
+            sg_lp1[i] = 0.0;
+            sg_lp2[i] = 0.0;
+        }
+    }
+
+    void sg_init()
+    {
+        sg_frequency = 0.01;
+        sg_pw = 0.0;
+        sg_shift = 0.0;
+        sg_shape = 0.0;
+        sg_fold = 0.0;
+        sg_ratio_index = 0;
+        rg_init();
+        rs_init();
+        sg_reset();
+        for (i32 i = 0; i < 4; ++i) { sg_out[i] = 0.0; }
+    }
+
+    // The ratio row for a Shift of 0 to 1: 21 steps with hysteresis (HysteresisQuantizer2, 0.05).
+    i32 sg_quantize_ratio(f32 value)
+    {
+        f32 v = value * 21.0;
+        v = v + -0.5;
+        f32 sign = 1.0;
+        if (v > cast(sg_ratio_index, f32)) { sign = -1.0; }
+        i32 q = cast(v + sign * 0.05 + 0.5, i32);
+        if (q < 0) { q = 0; }
+        else if (q > 20) { q = 20; }
+        sg_ratio_index = q;
+        return q;
+    }
+
+    // How much of an effect to keep as the frequency rises, so that it does not alias (0 to 1).
+    f32 sg_tame(f32 f0, f32 harmonics, f32 order)
+    {
+        f32 f = f0 * harmonics;
+        f32 max_f = 0.5 * (1.0 / order);
+        f32 max_amount = 1.0 - (f - max_f) / (0.5 - max_f);
+        if (max_amount < 0.0) { max_amount = 0.0; }
+        else if (max_amount > 1.0) { max_amount = 1.0; }
+        return max_amount * max_amount * max_amount;
+    }
+
+    // Linear interpolation into the fold tables (stmlib Interpolate, 1024 steps).
+    f32 sg_interpolate_bipolar(f32 index)
+    {
+        f32 i = index * 1024.0;
+        i32 whole = cast(i, i32);
+        f32 fraction = i - cast(whole, f32);
+        f32 a = lut_bipolar_fold[whole];
+        f32 b = lut_bipolar_fold[whole + 1];
+        return a + (b - a) * fraction;
+    }
+
+    f32 sg_interpolate_unipolar(f32 index)
+    {
+        f32 i = index * 1024.0;
+        i32 whole = cast(i, i32);
+        f32 fraction = i - cast(whole, f32);
+        f32 a = lut_unipolar_fold[whole];
+        f32 b = lut_unipolar_fold[whole + 1];
+        return a + (b - a) * fraction;
+    }
+
+    // The Smoothness wavefolder, and the scaling to volts: looping is bipolar (+-5), the rest 0 to 8.
+    f32 sg_fold_out(i32 ramp_mode, f32 unipolar, f32 fold_amount)
+    {
+        if (ramp_mode == 1)
+        {
+            f32 bipolar = 2.0 * unipolar - 1.0;
+            f32 folded = 0.0;
+            if (fold_amount > 0.0)
+            {
+                folded = sg_interpolate_bipolar(0.5 + bipolar * (0.03 + 0.46 * fold_amount));
+            }
+            return 5.0 * (bipolar + (folded - bipolar) * fold_amount);
+        }
+        f32 folded = 0.0;
+        if (fold_amount > 0.0)
+        {
+            folded = sg_interpolate_unipolar(unipolar * fold_amount);
+        }
+        return 8.0 * (unipolar + (folded - unipolar) * fold_amount);
+    }
+
+    f32 sg_scale(i32 ramp_mode, f32 unipolar)
+    {
+        if (ramp_mode == 1) { return 10.0 * unipolar - 5.0; }
+        return 8.0 * unipolar;
+    }
+
+    // One sample of all four outputs (RenderInternal, one sample).
+    void sg_render_internal(i32 ramp_mode, i32 output_mode, f32 frequency, f32 pw_in,
+                            f32 shape_in, f32 smoothness, f32 shift_in, i32 gate_flags,
+                            i32 use_ramp, f32 ramp)
+    {
+        // The parameter glides, one step each: state + (target - state), as upstream rounds it.
+        sg_frequency = sg_frequency + (frequency - sg_frequency);
+        sg_pw = sg_pw + (pw_in - sg_pw);
+        sg_shift = sg_shift + ((2.0 * shift_in - 1.0) - sg_shift);
+        sg_shape = sg_shape + ((shape_in * 5.9999 + 5.0) - sg_shape);
+        sg_fold = sg_fold + (fmax(2.0 * (smoothness - 0.5), 0.0) - sg_fold);
+
+        // In the frequency mode, Shift picks the row of ratios the four channels run at.
+        if (output_mode == 3)
+        {
+            i32 row = sg_quantize_ratio(shift_in);
+            for (i32 j = 0; j < 4; ++j)
+            {
+                rg_next_ratio[j] = sg_ratio_table[row * 4 + j];
+                rg_next_q[j] = sg_q_table[row * 4 + j];
+            }
+        }
+
+        f32 f0 = sg_frequency;
+        f32 pw = sg_pw;
+        f32 shift = sg_shift;
+        f32 step = shift * (1.0 / 3.0);
+        f32 partial_step = shift * (1.0 / 4.0);
+        f32 fold = sg_fold;
+
+        // Each channel's pulse width spreads away from pw as Shift moves from the centre.
+        f32 pw_increment = pw * step;
+        if (shift > 0.0) { pw_increment = (1.0 - pw) * step; }
+        for (i32 j = 0; j < 4; ++j) { sg_per_channel_pw[j] = pw + pw_increment * cast(j, f32); }
+
+        // Advance the ramps. A clock ramp replaces the gates.
+        if (output_mode == 2 && ramp_mode == 2)
+        {
+            for (i32 j = 0; j < 4; ++j) { rg_pw[j] = sg_per_channel_pw[j]; }
+        }
+        else
+        {
+            rg_pw[0] = pw;
+        }
+        i32 gate = gate_flags;
+        if (use_ramp != 0) { gate = 0; }
+        rg_step(ramp_mode, output_mode, use_ramp, f0, gate, ramp);
+
+        // Shape picks two neighbouring curves of the wavetable and a crossfade between them.
+        f32 shape = sg_shape;
+        i32 shape_row = cast(shape, i32);
+        f32 shape_fractional = shape - cast(shape_row, f32);
+
+        if (output_mode == 0)
+        {
+            // Out 1 the shaped slope at the Shift level, out 2 the plain slope, outs 3 and 4 the gates.
+            f32 phase = rg_phase[0];
+            f32 frequency_0 = rg_frequency[0];
+            f32 raw = rs_slope(0, ramp_mode, phase, 0.0, frequency_0, pw);
+            f32 slope = ws_shape(0, ramp_mode, raw, shape_row, shape_fractional);
+            sg_out[0] = sg_fold_out(ramp_mode, slope, fold) * shift;
+            sg_out[1] = sg_scale(ramp_mode, ws_shape(1, ramp_mode, raw, 8, 0.0));
+            sg_out[2] = rs_eoa(ramp_mode, phase, pw) * 8.0;
+            sg_out[3] = rs_eor(ramp_mode, phase, frequency_0) * 8.0;
+        }
+        else if (output_mode == 1)
+        {
+            // One slope, panned across the four outputs by Shift.
+            f32 phase = rg_phase[0];
+            f32 frequency_0 = rg_frequency[0];
+            f32 raw = rs_slope(0, ramp_mode, phase, 0.0, frequency_0, pw);
+            f32 shaped = ws_shape(0, ramp_mode, raw, shape_row, shape_fractional);
+            f32 sign = 1.0;
+            if (shift < 0.0) { sign = -1.0; }
+            f32 slope = sg_fold_out(ramp_mode, shaped, fold) * sign;
+            f32 channel_index = fabs(shift * 5.1);
+            for (i32 j = 0; j < 4; ++j)
+            {
+                f32 channel = cast(j + 1, f32);
+                f32 gain = fmax(1.0 - fabs(channel - channel_index), 0.0);
+                sg_out[j] = slope * gain * 1.0;
+            }
+        }
+        else if (output_mode == 2)
+        {
+            // Four slopes: in AD each has its own pulse width, in looping each is shifted in phase,
+            // and in AR each channel runs its own ramp.
+            f32 phase_shift = 0.0;
+            for (i32 j = 0; j < 4; ++j)
+            {
+                i32 source = 0;
+                if (ramp_mode == 2) { source = j; }
+                f32 this_pw = pw;
+                if (ramp_mode == 0) { this_pw = sg_per_channel_pw[j]; }
+                f32 raw = rs_slope(j, ramp_mode, rg_phase[source], phase_shift, rg_frequency[source], this_pw);
+                sg_out[j] = sg_fold_out(ramp_mode, ws_shape(j, ramp_mode, raw, shape_row, shape_fractional), fold);
+                phase_shift = phase_shift - partial_step;
+            }
+        }
+        else
+        {
+            // Four slopes at the ratios of the chosen row.
+            for (i32 j = 0; j < 4; ++j)
+            {
+                f32 raw = rs_slope(j, ramp_mode, rg_phase[j], 0.0, rg_frequency[j], pw);
+                sg_out[j] = sg_fold_out(ramp_mode, ws_shape(j, ramp_mode, raw, shape_row, shape_fractional), fold);
+            }
+        }
+    }
+
+    // One sample (Render): conditions the parameters as upstream does, renders, then applies the
+    // Smoothness low-pass when it is below the centre. use_ramp: follow the clock ramp.
+    void sg_render(i32 ramp_mode, i32 output_mode, f32 frequency_in, f32 pw_in, f32 shape_in,
+                   f32 smoothness_in, f32 shift, i32 gate_flags, i32 use_ramp, f32 ramp)
+    {
+        f32 frequency = fmin(frequency_in, 0.25);
+        f32 pw = pw_in;
+        f32 shape = shape_in;
+        f32 smoothness = smoothness_in;
+
+        // Skew the low half of the Slope knob so that more useful attack times can be set.
+        if (pw < 0.5)
+        {
+            pw = 0.5 + 0.6 * (pw - 0.5) / (fabs(pw - 0.5) + 0.1);
+        }
+        // Locked to a clock in AR, raise the frequency to give trapezoid shapes.
+        if (use_ramp != 0 && ramp_mode == 2)
+        {
+            frequency = frequency * (1.0 + 2.0 * fabs(pw - 0.5));
+        }
+
+        // Reduce Shape and the folder as the frequency rises, so that they do not alias.
+        f32 slope = 3.0 + fabs(pw - 0.5) * 5.0;
+        f32 shape_amount = fabs(shape - 0.5) * 2.0;
+        f32 shape_amount_attenuation = sg_tame(frequency, slope, 16.0);
+        shape = 0.5 + (shape - 0.5) * shape_amount_attenuation;
+        if (smoothness > 0.5)
+        {
+            smoothness = 0.5 + (smoothness - 0.5) *
+                sg_tame(frequency, slope * (3.0 + shape_amount * shape_amount_attenuation * 5.0), 12.0);
+        }
+
+        sg_render_internal(ramp_mode, output_mode, frequency, pw, shape, smoothness, shift,
+                           gate_flags, use_ramp, ramp);
+
+        // Below the centre, Smoothness is a two-pole low-pass that follows the slope's frequency.
+        if (smoothness < 0.5)
+        {
+            f32 ratio = smoothness * 2.0;
+            ratio = ratio * ratio;
+            ratio = ratio * ratio;
+            i32 last_channel = 4;
+            if (output_mode == 0) { last_channel = 1; }
+            for (i32 i = 0; i < last_channel; ++i)
+            {
+                i32 source = 0;
+                if (output_mode == 3) { source = i; }
+                f32 f = rg_frequency[source] * 0.5;
+                f = f + (1.0 - f) * ratio;
+                sg_lp1[i] = sg_lp1[i] + f * (sg_out[i] - sg_lp1[i]);
+                sg_lp2[i] = sg_lp2[i] + f * (sg_lp1[i] - sg_lp2[i]);
+                sg_out[i] = sg_lp2[i];
+            }
+        }
+    }

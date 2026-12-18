@@ -37,7 +37,7 @@ void rs_init() {
 float rs_skewed_ramp(int channel, float phase, float phase_shift, float frequency, float pw) {
   if (phase_shift != 0.0f) {
     phase = phase + phase_shift;
-    frequency = frequency + phase_shift - rs_previous_phase_shift[channel];
+    frequency = frequency + (phase_shift - rs_previous_phase_shift[channel]);
     rs_previous_phase_shift[channel] = phase_shift;
     if (phase >= 1.0f) {
       phase = phase - 1.0f;

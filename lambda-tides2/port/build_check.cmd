@@ -11,7 +11,7 @@ call "C:\Program Files\Microsoft Visual Studio\18\Community\VC\Auxiliary\Build\v
 if errorlevel 1 exit /b 1
 for %%M in (precise fast) do (
   cl /nologo /EHsc /O2 /std:c++17 /DTEST /fp:%%M /I"%EU%" /I"%HERE%." ^
-    "%HERE%check_port.cc" "%EU%\tides2\resources.cc" /Fo"%OUT%\\" /Fe"%OUT%\check_port_%%M.exe" >"%OUT%\build_%%M.log" 2>&1
+    "%HERE%check_port.cc" "%EU%\tides2\resources.cc" "%EU%\tides2\poly_slope_generator.cc" /Fo"%OUT%\\" /Fe"%OUT%\check_port_%%M.exe" >"%OUT%\build_%%M.log" 2>&1
   if errorlevel 1 ( type "%OUT%\build_%%M.log" & exit /b 1 )
   echo == /fp:%%M
   "%OUT%\check_port_%%M.exe"

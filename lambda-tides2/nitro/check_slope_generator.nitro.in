@@ -1,0 +1,28 @@
+// Compile check: tables, ramp generator, ramp shaper and slope generator in a stub core.
+component ebb_check_slope_generator
+{
+    audio_inport f32 x = 0.0;
+    audio_outport f32 out0;
+    audio_outport f32 out1;
+    audio_outport f32 out2;
+    audio_outport f32 out3;
+
+    i32 state_magic = 0;
+
+    //@include tables.nitrofrag
+    //@include ramp_generator.nitrofrag
+    //@include ramp_shaper.nitrofrag
+    //@include slope_generator.nitrofrag
+
+    process
+    {
+        if (state_magic != 1701) { sg_init(); state_magic = 1701; }
+        i32 mode = cast(x, i32) % 3;
+        i32 output = cast(x, i32) % 4;
+        sg_render(mode, output, 0.0001, 0.3, 0.6, 0.2, 0.7, 0, 0, 0.0);
+        out0 = sg_out[0];
+        out1 = sg_out[1];
+        out2 = sg_out[2];
+        out3 = sg_out[3];
+    }
+}

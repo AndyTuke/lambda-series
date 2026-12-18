@@ -12,6 +12,8 @@ The Bitwig modulator port of Tides 2 (Mutable Instruments, MIT, Emilie Gillet). 
 - Tables: done (14,870 values, exact).
 - Ramp generator: ported; matches upstream exactly in all 48 cases (3 ramp modes x 4 output modes x free or clocked x Low and Medium), with precise maths and with MSVC fast-math; the Nitro copy compiles. Bitwig's own fast-math may round differently; that shows only in Bitwig.
 - Ramp shaper and waveshaper: ported; match upstream exactly (all 3 ramp modes, all 12 wavetable rows, moving phase shift and pulse width), precise and fast-math; the Nitro copy compiles with the tables and the ramp generator. The upstream quirk where an input of exactly 1.0 reads table entry 0 is essential: removing it leaves AD and AR slopes stuck at full level (the check shows a difference of 1).
-- Next: the slope generator (PolySlopeGenerator), which combines these per output mode.
+- Slope generator (PolySlopeGenerator): ported; matches upstream run one sample at a time exactly with precise maths in all 72 cases (3 ramp modes × 4 output modes × free or clocked × Low, Medium and a high span where the anti-aliasing cuts in), with every knob sweeping its full range. Fast-math differs by at most 0.0002 V. A deliberate error in the anti-aliasing curve shows up as 0.005. The Nitro copy compiles (53 KB with the tables).
+- This check found a bug in the ramp shaper port: `frequency + phase_shift - previous` must be `frequency + (phase_shift - previous)`, as upstream adds them. It only matters with the pulse width at its limit, so the shaper check now drives the pulse width over its full range.
+- Next: compare the whole port against the reference renders, then the first playable device.
 
 Nitro literals: plain decimals only (no exponent), so the generator prints nine significant digits.

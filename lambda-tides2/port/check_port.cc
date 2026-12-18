@@ -9,9 +9,11 @@
 #include "stmlib/utils/gate_flags.h"
 #include "tides2/ramp_generator.h"
 #include "tides2/ramp_shaper.h"
+#include "tides2/poly_slope_generator.h"
 
 #include "ramp_generator.h"
 #include "ramp_shaper.h"
+#include "slope_generator.h"
 
 using namespace stmlib;
 
@@ -150,7 +152,8 @@ double CheckRampShaper() {
         const float f0 = (8.0f + 6.0f * std::sin(0.00002f * float(t))) / kSampleRate;
         float pw[4];
         for (int i = 0; i < 4; ++i) {
-          pw[i] = 0.5f + 0.49f * std::sin(0.00013f * float(t) * float(i + 1));
+          // The full range, so the pulse width is pushed against its limits.
+          pw[i] = 0.5f + 0.5f * std::sin(0.00013f * float(t) * float(i + 1));
         }
         gate = ExtractGateFlags(gate, (t % 31250) < 12500);
         upstream.set_next_ratio(kRatioSets[(t / 46875) % 4]);
@@ -185,11 +188,71 @@ double CheckRampShaper() {
   return worst_case;
 }
 
+// The whole slope generator against upstream PolySlopeGenerator rendering one sample at a time.
+// Every knob moves at its own rate across its full range, so the Slope skew, the Shape rows, the
+// folder and the low-pass (Smoothness either side of the centre) and every ratio row are used.
+// Three frequency spans: Low, Medium, and a high one where the anti-aliasing (Tame) cuts in.
+tides::PolySlopeGenerator up_poly;
+
+double CheckSlopeGenerator() {
+  const float spans[3][2] = {
+    { 0.125f / kSampleRate, 32.0f },   // Low: 0.125 Hz to 4 Hz
+    { 2.0f / kSampleRate, 64.0f },     // Medium: 2 Hz to 128 Hz
+    { 0.0005f, 100.0f },               // 31 Hz to 3.1 kHz, Tame active
+  };
+  const char* span_name[3] = { "low", "medium", "high" };
+  const size_t total = static_cast<size_t>(kSampleRate * 6.0f);
+  double worst_case = 0.0;
+  int cases = 0;
+  for (int ramp_mode = 0; ramp_mode < 3; ++ramp_mode) {
+    for (int output = 0; output < 4; ++output) {
+      for (int use_ramp = 0; use_ramp < 2; ++use_ramp) {
+        for (int span = 0; span < 3; ++span) {
+          up_poly.Init();
+          ebb::sg_init();
+          double worst = 0.0;
+          GateFlags gate = GATE_FLAG_LOW;
+          float clock = 0.0f;
+          for (size_t t = 0; t < total; ++t) {
+            const float tf = float(t);
+            const float u = 0.5f + 0.5f * std::sin(6.2831853f * tf / float(total));
+            const float f0 = spans[span][0] * std::pow(spans[span][1], u);
+            const float pw = 0.5f + 0.5f * std::sin(0.00011f * tf);
+            const float shape = 0.5f + 0.5f * std::sin(0.00007f * tf + 1.0f);
+            const float smoothness = 0.5f + 0.5f * std::sin(0.00005f * tf + 2.0f);
+            const float shift = 0.5f + 0.5f * std::sin(0.00017f * tf + 3.0f);
+            gate = ExtractGateFlags(gate, (t % 31250) < 12500);
+            clock += 1.3f / kSampleRate;
+            if (clock >= 1.0f) clock -= 1.0f;
+
+            tides::PolySlopeGenerator::OutputSample out;
+            up_poly.Render(tides::RampMode(ramp_mode), tides::OutputMode(output),
+                           tides::RANGE_CONTROL, f0, pw, shape, smoothness, shift, &gate,
+                           use_ramp ? &clock : NULL, &out, 1);
+            ebb::sg_render(ramp_mode, output, f0, pw, shape, smoothness, shift, gate,
+                           use_ramp, clock);
+            for (int i = 0; i < 4; ++i) {
+              worst = std::fmax(worst, std::fabs(out.channel[i] - ebb::sg_out[i]));
+            }
+          }
+          std::printf("%-5s %-11s %-5s %-6s slope max diff %.3g\n", kRampName[ramp_mode],
+                      kOutputName[output], use_ramp ? "clock" : "free", span_name[span], worst);
+          worst_case = std::fmax(worst_case, worst);
+          ++cases;
+        }
+      }
+    }
+  }
+  std::printf("slope generator: %d cases, worst difference %.3g\n", cases, worst_case);
+  return worst_case;
+}
+
 }  // namespace
 
 int main() {
   const double a = CheckRampGenerator();
   const double b = CheckRampShaper();
-  std::printf("ALL: worst difference %.3g\n", std::fmax(a, b));
+  const double c = CheckSlopeGenerator();
+  std::printf("ALL: worst difference %.3g\n", std::fmax(std::fmax(a, b), c));
   return 0;
 }
