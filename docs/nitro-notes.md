@@ -61,6 +61,8 @@ Research findings from 2026-12-18, for building λ-series devices. Check version
   - **Not resizeable by default.** Probes Resize Grid and Resize Surface set the panel fields `width_is_resizeable#10404` and `height_is_resizeable#10405` (Bool, names from the codec's names list) on the Big panel. Surface also makes the drawing surface Big's root item, with no grid around it.
   - **Resize Grid (Andy):** the flags work. The window can be dragged larger, but the drawing inside the grid stays at its fixed size in the top-left.
   - **Resize Surface (Andy):** the window resizes and the drawing grows with it.
+  - **The expand arrow cannot open a window (Andy, Probe Expand Window).** With `detail_panel` pointing at the resizeable bare-drawing panel, the arrow still shows it inside the device chain, as a small strip beside the slot, not as a window. Keep `detail_panel` on a normal grid panel, and open the window from a 1726 button.
+  - **Only the ↗ icon opens the window (Andy).** Clicking elsewhere on the slot drawing does what the expand arrow does (shows the expanded panel), so the 1726 item's rect is not all clickable. Place the ↗ where it is easy to find.
   - **Recipe for a Curves-style pop-out:** a panel whose `root_item#6212` is the drawing surface itself (5517, no grid), with both resizeable flags on. Open it from a 1726 button in the slot and/or Detail. The shader should draw from `iResolution` so it fills any size.
 - **Bitwig only resolves an `ObjectRef` to an object it has already read (2026-12-18).**
   - **The error:** Probe Scope failed to load with "Index 74 out of bounds for length 66". A popup-panel button (1726) in Main referred to the Big panel, which came later in the file.
