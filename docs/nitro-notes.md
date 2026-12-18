@@ -68,7 +68,9 @@ Research findings from 2026-12-18, for building λ-series devices. Check version
   - **The slot:** four arrows (2x2, 8x5 each) and the ↗ fit in 17x17. With no `detail_panel` (left NullObject), Bitwig shows no expand arrow.
   - **The window:** a knob, a popup, a horizontal button group, lit symbols following Mode, an SVG image and a second live drawing all draw and work. They draw on top of a full-window background drawing.
   - **Modulation works in the window:** an LFO in the same device mapped onto the knob there, showing the modulation ring. So controls kept only in the pop-out window can still be modulated, and the expand arrow is not needed.
-  - **Pending:** a panel taller than 53 (Probe Front Tall), and whether the mapping survives save and reload.
+  - **Recall:** the mapping onto the window's knob survives save, full close and reopen.
+  - **Size:** a 48x90 window (Probe Front Tall) opens and works, so the pop-out panel is not limited to a device panel's 53 rows.
+  - **Not resizeable,** since the resizeable flags were off. Turning them on would only add empty space, because a grid does not scale (Probe Resize Grid). Keep the front panel fixed size.
 - **Bitwig only resolves an `ObjectRef` to an object it has already read (2026-12-18).**
   - **The error:** Probe Scope failed to load with "Index 74 out of bounds for length 66". A popup-panel button (1726) in Main referred to the Big panel, which came later in the file.
   - **The fix:** the first item that needs an object owns it inline, and later uses refer back to it, as the note-proxy wiring does. The panel list can hold an `ObjectRef` entry.
