@@ -27,7 +27,10 @@ component lambda_ebb
 
     i32 state_magic = 0;
 
-    // Note gate: keys held, and a note-on seen since the last frame (each note retriggers).
+    // Note gate: notes held per key (as Polarity's Chord Arp counts them, so a stray note-off
+    // cannot unbalance the count), keys held, and a note-on seen since the last frame (each note
+    // retriggers).
+    i32[128] ebb_hold_count;
     i32 ebb_held = 0;
     i32 ebb_note_on = 0;
     i32 ebb_gate_high = 0;
@@ -638,16 +641,37 @@ component lambda_ebb
         }
     }
 
+    // All state, set once on the first call of either the note handler or process (whichever
+    // runs first after a load), guarded by state_magic (the Blueprint's recall canary).
+    void ebb_init()
+    {
+        sg_init();
+        for (i32 k = 0; k < 128; ++k) { ebb_hold_count[k] = 0; }
+        ebb_held = 0;
+    }
+
     event_inport NoteEvent note_thru
     {
-        if (note_thru.type == note_thru.NOTE_ON && note_thru.v > 0.0)
+        if (state_magic != 1701)
         {
-            ebb_held = ebb_held + 1;
-            ebb_note_on = 1;
+            ebb_init();
+            state_magic = 1701;
         }
-        else if (note_thru.type == note_thru.NOTE_OFF || note_thru.type == note_thru.NOTE_ON)
+        i32 key = note_thru.key;
+        if (key >= 0 && key < 128)
         {
-            if (ebb_held > 0) { ebb_held = ebb_held - 1; }
+            if (note_thru.type == note_thru.NOTE_ON && note_thru.v > 0.0)
+            {
+                if (ebb_hold_count[key] == 0) { ebb_held = ebb_held + 1; }
+                ebb_hold_count[key] = ebb_hold_count[key] + 1;
+                ebb_note_on = 1;
+            }
+            else if ((note_thru.type == note_thru.NOTE_OFF || note_thru.type == note_thru.NOTE_ON)
+                     && ebb_hold_count[key] > 0)
+            {
+                ebb_hold_count[key] = ebb_hold_count[key] - 1;
+                if (ebb_hold_count[key] == 0) { ebb_held = ebb_held - 1; }
+            }
         }
     }
 
@@ -674,7 +698,7 @@ component lambda_ebb
     {
         if (state_magic != 1701)
         {
-            sg_init();
+            ebb_init();
             state_magic = 1701;
         }
 
@@ -691,6 +715,7 @@ component lambda_ebb
         if (sel_range < 0 || sel_range > 1) { sel_range = 1; }
         if (sel_ramp < 0 || sel_ramp > 2) { sel_ramp = 1; }
         if (sel_output < 0 || sel_output > 3) { sel_output = 0; }
+        if (sel_gate < 0 || sel_gate > 1) { sel_gate = 1; }
 
         // The firmware resets the smoothing filter when the output mode changes.
         if (sel_output != ebb_last_output_mode)

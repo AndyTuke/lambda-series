@@ -225,17 +225,17 @@ def build_ebb(project: dict, binary: bytes, profile: dict, outputs: int) -> dict
                        ("category#6375", project["identity"]["category"]), ("keywords#6374", keywords)):
         body["fields"][key] = v("Uuid" if key == "device_UUID#6369" else "String", value)
     meta = document["metadata"]["fields"]
-    import hashlib
     for key, value in (("application_version_name", profile["version"]), ("device_name", project["name"]),
                        ("device_uuid", uid), ("device_id", f"modulator:{uid}"),
                        ("device_category", project["identity"]["category"]),
                        ("device_creator", project["identity"]["creator"]),
                        ("creator", project["identity"]["creator"]), ("device_description", description),
-                       ("revision_id", hashlib.sha1(f"{uid}:1".encode()).hexdigest()), ("tags", keywords)):
+                       ("revision_id", modulator_build.revision_id(uid, binary)), ("tags", keywords)):
         meta[key] = v("Uuid" if key == "device_uuid" else "String", value)
     m.resolve(body, pending)
     ids = {id(item): index for index, item in enumerate(m.walk(body), 1)}
     proxy_slot["ObjectRef"] = ids[id(note_proxy)]
+    modulator_build.check_read_order(body)
     return document
 
 

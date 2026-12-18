@@ -180,7 +180,7 @@ def build_document(project: dict, binary: bytes, profile: dict, outputs: int,
                        ("device_category", project["identity"]["category"]),
                        ("device_creator", project["identity"]["creator"]),
                        ("creator", project["identity"]["creator"]), ("device_description", description),
-                       ("revision_id", hashlib.sha1(f"{uid}:1".encode()).hexdigest()), ("tags", "probe")):
+                       ("revision_id", revision_id(uid, binary)), ("tags", "probe")):
         meta[key] = v("Uuid" if key == "device_uuid" else "String", value)
     if extend:
         # A probe adds panel items or panels here, before the references are numbered.
@@ -191,6 +191,13 @@ def build_document(project: dict, binary: bytes, profile: dict, outputs: int,
         proxy_slot["ObjectRef"] = ids[id(note_proxy)]
     check_read_order(body)
     return document
+
+
+def revision_id(uid: str, binary: bytes) -> str:
+    """Changes whenever the compiled core changes. A fixed id (as Blueprint Gain uses) is
+    untested with changed DSP: if Bitwig caches its optimised code by revision, a rebuilt
+    device could keep running the old code."""
+    return hashlib.sha1(f"{uid}:{hashlib.sha256(binary).hexdigest()}".encode()).hexdigest()
 
 
 def check_read_order(body: dict) -> None:
@@ -235,9 +242,10 @@ def build(workspace: Path, outputs: int, output: Path, inputs: Path, builder=Non
         document = builder(project, ast.read_bytes(), profile, outputs, **host)
         (stage / "document.json").write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
         artifact = stage / output.name
-        subprocess.run([str(parser), "from-json", str(stage / "document.json"), str(artifact)],
-                       check=True, capture_output=True)
-        subprocess.run([str(parser), "roundtrip", str(artifact)], check=True, capture_output=True)
+        for step in (["from-json", str(stage / "document.json"), str(artifact)], ["roundtrip", str(artifact)]):
+            result = subprocess.run([str(parser), *step], capture_output=True, text=True)
+            if result.returncode != 0:  # show the codec's own message, not just the exit code
+                raise RuntimeError(f"codec {step[0]} failed: {(result.stderr or result.stdout).strip()}")
         digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
         os.replace(artifact, output)
     return {"output": str(output), "outputSha256": digest, "profileId": config["profileId"],

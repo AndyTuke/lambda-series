@@ -35,6 +35,9 @@
     "libraryPath": "My Modulators/λ Ebb.bwmodulator"
   },
   "preflight": {
-    "profile": "source-document"
+    "profile": "source-document",
+    "recallSafety": {
+      "canary": "state_magic"
+    }
   }
 }
