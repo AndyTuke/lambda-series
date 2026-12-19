@@ -1,5 +1,62 @@
 # λ Ebb: layout spec
 
+## Rev 5 (2026-12-19): the front window as `layout.json`
+
+The layout now lives in [lambda-tides2/device/layout.json](../../lambda-tides2/device/layout.json), checked by `lambda-tides2/device/check_layout.py` (no shared cells, all inside, text fits). That file is the source of truth for the window; the tables in rev 4 below are history.
+
+**What changed and why**
+- **No background SVG** (Bitwig draws an SVG at its viewBox size, unscaled, centred). The plate is the build's shader; every legend, disc and scale mark is its own item in its own rect. Rev 4 sections 1.3 (background SVG), 1.2's layer 1 and the dim/lit symbol layers, and 2.3 (key captions) are **superseded**.
+- **No key rows.** Each mode is: legend, its **LED** (3 x 3, ring lit in the current setting's disc colour, unlit for Gates) beside the legend, the printed **discs** (4 x 4, the hardware's colour code) under them, and a **stepper** (◀ name ▶) under the discs. The same block for Range, Output and Ramp.
+- **Nothing overlaps at all**, scale marks included: marks are 3 x 2 and sit outside their knob's rect. Shape's seven go up the left side (1 to 3), across the top (4) and down the right side (5 to 7), in the knob's travel; Slope's and Smoothness's three go left-low, top, right-low.
+- **Legends** are SVG text, 8 px, sentence case, `#C8C8C8`. Family rule: one legend size per window.
+- **Display**: the curve 36 x 20 and four output bars 9 x 20, where the CV jacks were.
+- Window **48 x 80** (the hardware proportions no longer matter, so the empty rows went).
+- **Claude's changes at build time (2026-12-19), for a 1-unit margin at the window edge** (now a checker rule): the stepper allowance for ◀ ▶ is 4 units, not 6, so Range's stepper is (1, 9, 16, 3) and Output's (21, 9, 26, 3); the Slope knob, its three marks and its legend moved one unit right. The offline preview (`lambda-tides2/device/preview.py`) draws the window as Bitwig places things, for checking before a load.
+
+**Departures from the hardware arrangement (all forced by stepper widths)**
+1. The Range (18) and Output (28) steppers share one row and need 46 of 48 units, so they run to the window's left and right edges, with a 2-unit gap between them. Everything else keeps a 1-unit margin.
+2. The Ramp stepper (20) does not fit between the big knobs (18 free), so it sits under them, between the Frequency and Shape legends; the Ramp legend, LED and discs stay between the knobs. Frequency moved out to x 1 to make room.
+3. The Ramp discs sit level with the knobs' lower half (hardware: upper half), to keep one row of air above the stepper.
+
+**Character map** (`check_layout.py` output; letters are items, `.` is empty)
+```
+    012345678901234567890123456789012345678901234567
+  1 ....AAAAAAA.BBB.............EEEEEEEE.FFF........   Range + LED | Output + LED
+  4 .....CCCC.DDDD.............GGGG.HHHH.IIII.......   discs (rows 4-7)
+  9 kkkkkkkkkkkkkkkkkk..llllllllllllllllllllllllllll   Range, Output steppers (rows 9-11)
+ 13 .....................................MMM........   Shape mark 4
+ 15 ..............................LLL...........NNN.   Shape marks 3, 5
+ 16 .mmmmmmmmmmm..................LLLnnnnnnnnnnnNNN.   Frequency, Shape (rows 16-24)
+ 18 .mmmmmmmmmmm......QQQQQ.RRR......nnnnnnnnnnn....   Ramp + LED
+ 19 .mmmmmmmmmmm......QQQQQ.RRR...KKKnnnnnnnnnnnOOO.   Shape marks 2, 6
+ 21 .mmmmmmmmmmm...SSSS.TTTT.UUUU....nnnnnnnnnnn....   Ramp discs (rows 21-24)
+ 23 .mmmmmmmmmmm...SSSS.TTTT.UUUU.JJJnnnnnnnnnnnPPP.   Shape marks 1, 7
+ 25 .VVVVVVVVVVV.......................WWWWWWW......   Frequency, Shape legends
+ 26 .VVVVVVVVVVV.oooooooooooooooooooo..WWWWWWW......   Ramp stepper (rows 26-28)
+ 30 .......................XXX......................   Smoothness mark 2
+ 33 ......bbb...........ppppppppp...................   Slope mark 2, Smoothness (rows 33-40)
+ 36 ...qqqqqqqqq........ppppppppp.......rrrrrrrrr...   Slope, Shift (rows 36-43)
+ 38 ...qqqqqqqqq.....YYYpppppppppZZZ....rrrrrrrrr...   Smoothness marks 1, 3
+ 41 cccqqqqqqqqqddd...aaaaaaaaaaaaa.....rrrrrrrrr...   Slope marks 1, 3; Smoothness legend
+ 44 ....eeeeeee..........................fffffff....   Slope, Shift legends
+ 48 .gggggggggggggggggggggggggggggggggggg.hhhhhhhhh.   curve | output bars (rows 48-67)
+ 69 .iiiii............jjjjjjjjj.....................   Gate, Outputs legends
+ 72 .ssssssssssssss...tttttttttttttt.uuuuuuuuuuuuuu.   Gate popup | names 1, 2
+ 76 ..................vvvvvvvvvvvvvv.wwwwwwwwwwwwww.   names 3, 4
+```
+Row 79 is the bottom margin. Every Bitwig control has at least one empty row or column between it and any other item, except where a legend touches the edge of its own knob (Frequency, Shape, Slope, Shift) and where the scale marks touch the sides of their knob's rect. In both cases the round knob leaves visible space inside its rect.
+
+**Andy: look at**
+1. That no control, mark or legend touches another, and that the knobs' circles clear the side marks.
+2. Whether the 8 px legends and the 4 x 4 discs ("1/8", "2" and the pictograms) are readable, and whether the 3 x 2 scale marks read as a scale.
+3. That the Range and Output steppers are not clipped at the window edges.
+4. That each LED shows its disc's colour as you step through the settings (unlit for Gates).
+5. That the curve fills its box and the dot rides it.
+
+---
+
+*Rev 4 follows. Superseded by rev 5 where they conflict: the background SVG (1.3), the window table and picture (1.2), the key rows and captions (2.1 key rows, 2.3), and the edge tables (1.7).*
+
 Owner: Victor. 2026-12-18, rev 4. Device display name: `λ Ebb` (Greek lambda, space, Ebb). A mono modulator with four outputs, ported from the Tides 2 firmware (folder `lambda-tides2`); panel text carries function words only. Rules: [docs/ui-design.md](../ui-design.md) (decisions D1 to D8 in section 9). What each control does: [docs/research/tides2.md](../research/tides2.md). Platform facts: [docs/nitro-notes.md](../nitro-notes.md), "Panel items in a modulator's Detail panel", "Animated display in a modulator", "Bitwig only resolves an ObjectRef...".
 
 Revisions: rev 1 squeezed the front panel into Main; rev 2 copied the original's knob layout (D1) and added the symbols (D2); rev 3 (D3) moved the front panel to the expanded Detail panel. **Rev 4** answers Andy's review of rev 3 and his plan of 2026-12-18:

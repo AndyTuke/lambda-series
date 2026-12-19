@@ -1,0 +1,160 @@
+// λ Ebb display: output 1 over one cycle, like Bitwig's Curves, with a dot at the current phase.
+// The curve is computed here from the same formulas that generate the Tides 2 wave tables
+// (tides2/resources/resources.py), so it follows Shape, Slope and Smoothness exactly; the
+// Smoothness low-pass is drawn by filtering the curve with the same two-pole response.
+// Checked against the device's own tables by lambda-tides2/tools/check_curve.py.
+//
+// audioLow    = <pulse width, shape (5 to 11: table row + fraction), fold (0 to 1), ramp mode>
+// audioMedium = <level (output 1 = curve x level), low-pass time constant (cycles, 0 = off),
+//                dot position (0 to 1), running (1) or idle (0)>
+uniform float4 audioLow;
+uniform float4 audioMedium;
+
+const float EXPO_MAX = 0.99319593;
+const float BIPOLAR_MAX = 1.24985048;
+const float UNIPOLAR_MAX = 1.32693778;
+const float PI = 3.14159265;
+
+// The rising half of a wave-table row, t in 0..1 (resources.py, "control rate" curves).
+float rising(int row, float t) {
+    if (row <= 6) return log(max(1.0 - t * EXPO_MAX, 1e-6)) / -5.0;   // log
+    if (row == 7) return acos(clamp(1.0 - 2.0 * t, -1.0, 1.0)) / PI;    // inverse sine
+    if (row == 8) return t;                                            // linear
+    if (row == 9) return 0.5 - 0.5 * cos(PI * t);                      // sine
+    return (1.0 - exp(-5.0 * t)) / EXPO_MAX;                           // expo (rows 10, 11)
+}
+
+// One row at input u (0..1): rises over the first half to 1, then falls. Rows 6 and 10 fall
+// as the mirror image of the rise ("flip"), the others as one minus the rise.
+float row_value(int row, float u) {
+    if (u <= 0.5) return rising(row, min(2.0 * u, 1.0));
+    if (row == 6 || row == 10) return rising(row, 2.0 - 2.0 * u);
+    return 1.0 - rising(row, max(2.0 * u - 1.0 - 1.0 / 512.0, 0.0));   // the fall starts one entry late
+}
+
+float waveshape(float u, float shape) {
+    int row = int(floor(shape));
+    float fraction = shape - float(row);
+    return mix(row_value(row, u), row_value(row < 11 ? row + 1 : 11, u), fraction);
+}
+
+float bipolar_fold(float index) {
+    float x = 2.0 * index - 1.0;
+    float w = exp(-x * x * 4.0); w = w * w;
+    return (sin(8.0 * PI * x) * w + atan(3.0 * x) * (1.0 - w)) / BIPOLAR_MAX;
+}
+
+float unipolar_fold(float x) {
+    float w = exp(-x * x * 4.0); w = w * w;
+    return ((0.38 * sin(16.0 * PI * x) + 4.0 * x) * w + atan(4.0 * x) * (1.0 - w)) / UNIPOLAR_MAX;
+}
+
+// The ramp shaper's input u at display position x, for each ramp mode. AR is drawn as attack
+// (width 2/3 x pulse width), a hold one third wide, then release.
+float shaper_input(float x, float pw, int mode) {
+    if (mode == 2) {
+        float a = 0.6666667 * pw;
+        if (x < a) return 0.5 * x / max(a, 1e-4);
+        if (x < a + 0.3333333) return 0.5;
+        return min(0.5 + 0.5 * (x - a - 0.3333333) / max(0.6666667 * (1.0 - pw), 1e-4), 1.0);
+    }
+    if (x < pw) return 0.5 * x / max(pw, 1e-4);
+    return min(0.5 + 0.5 * (x - pw) / max(1.0 - pw, 1e-4), 1.0);
+}
+
+// The shaped, folded slope (before level), -1..1 in looping, 0..1 otherwise.
+float slope_at(float x, float4 p) {
+    int mode = int(p.w + 0.5);
+    float s = waveshape(shaper_input(x, p.x, mode), p.y);
+    if (x >= 1.0 && mode != 1) s = 0.0;
+    float fold = p.z;
+    if (mode == 1) {
+        float b = 2.0 * s - 1.0;
+        float folded = fold > 0.0 ? bipolar_fold(0.5 + b * (0.03 + 0.46 * fold)) : 0.0;
+        return b + (folded - b) * fold;
+    }
+    float folded = fold > 0.0 ? unipolar_fold(s * fold) : 0.0;
+    return s + (folded - s) * fold;
+}
+
+// With the low-pass: the slope seen through two equal one-pole filters (a gamma kernel),
+// looking back from x; looping wraps round, AD and AR start from zero.
+// Two equal one poles make the kernel h(t) = t exp(-t / tau). Looping: when the kernel is longer
+// than a cycle it is folded onto one cycle (the sum of h over every earlier cycle, in closed
+// form) and sampled evenly across it. AD and AR: only the time since the slope began is sampled
+// (before it the output was zero), normalised by the kernel's whole area.
+float output_at(float x, float4 p, float tau) {
+    if (tau < 0.002) return slope_at(x, p);
+    bool loops = int(p.w + 0.5) == 1;
+    float sum = 0.0;
+    float weights = 0.0;
+    if (loops && 8.0 * tau > 1.0) {
+        float q = exp(-1.0 / tau);
+        float a = 1.0 / (1.0 - q), b = q / ((1.0 - q) * (1.0 - q));
+        for (int i = 0; i < 32; i++) {
+            float t = (float(i) + 0.5) / 32.0;
+            float w = exp(-t / tau) * (t * a + b);
+            sum += w * slope_at(fract(x - t + 1.0), p);
+            weights += w;
+        }
+        return sum / weights;
+    }
+    float span = 8.0 * tau;
+    float reach = loops ? span : min(span, x);
+    if (reach <= 0.0) return 0.0;
+    float dt = reach / 32.0;
+    for (int i = 0; i < 32; i++) {
+        float t = (float(i) + 0.5) * dt;
+        sum += t * exp(-t / tau) * slope_at(loops ? fract(x - t + 1.0) : x - t, p) * dt;
+    }
+    weights = tau * tau * (1.0 - exp(-span / tau) * (1.0 + span / tau));
+    return sum / weights;
+}
+
+half4 main(float2 fragCoord) {
+    float2 size = iResolution.xy;
+    float3 colour = float3(0.086, 0.086, 0.094);   // the screen, a little darker than the plate
+    int mode = int(audioLow.w + 0.5);
+    float3 lit = mode == 0 ? float3(0.0, 0.941, 0.6) : (mode == 1 ? float3(0.922, 0.631, 0.0) : float3(0.902, 0.098, 0.502));
+    float level = audioMedium.x;
+    float tau = audioMedium.y;
+
+    // Axis: bipolar for looping or a negative level, otherwise 0..1 from the bottom.
+    bool bipolar = mode == 1 || level < 0.0;
+    float margin = 4.0;
+    float top = margin, bottom = size.y - margin;
+    float left = margin, right = size.x - margin;
+    float zero = bipolar ? 0.5 * (top + bottom) : bottom;
+    float scale = bipolar ? 0.5 * (bottom - top) : (bottom - top);
+
+    // Frame and zero line.
+    if (abs(fragCoord.y - zero) < 0.5 && fragCoord.x > left && fragCoord.x < right) colour = float3(0.2, 0.2, 0.21);
+
+    float x = (fragCoord.x - left) / (right - left);
+    if (x >= 0.0 && x <= 1.0) {
+        float dx = 1.0 / (right - left);
+        // Faint: the shape at full level, so Shape and Slope show even when the level is low.
+        float g0 = slope_at(x, audioLow), g1 = slope_at(x + dx, audioLow);
+        float gy = zero - g0 * scale;
+        float gslope = (g1 - g0) * scale;
+        float gd = abs(fragCoord.y - gy) / sqrt(1.0 + gslope * gslope);
+        colour = mix(colour, lit * 0.35, clamp(1.2 - gd, 0.0, 1.0) * 0.8);
+        // Bright: output 1 as it is sent, level and low-pass included.
+        float y0 = output_at(x, audioLow, tau) * level, y1 = output_at(x + dx, audioLow, tau) * level;
+        float y = zero - y0 * scale;
+        float slope = (y1 - y0) * scale;
+        float d = abs(fragCoord.y - y) / sqrt(1.0 + slope * slope);
+        colour = mix(colour, lit, clamp(1.6 - d, 0.0, 1.0));
+    }
+
+    // The dot at the current phase, on the bright curve; dim while idle.
+    float px = clamp(audioMedium.z, 0.0, 1.0);
+    float cx = left + px * (right - left);
+    if (abs(fragCoord.x - cx) < 4.0) {
+        float dy = zero - output_at(px, audioLow, tau) * level * scale;
+        float r = length(fragCoord - float2(cx, dy));
+        float3 dot = audioMedium.w > 0.5 ? float3(1.0, 1.0, 1.0) : float3(0.45, 0.45, 0.47);
+        colour = mix(colour, dot, clamp(3.5 - r, 0.0, 1.0));
+    }
+    return half4(half3(colour), 1.0);
+}

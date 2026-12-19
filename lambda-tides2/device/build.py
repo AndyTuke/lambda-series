@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Builds the λ Ebb modulator.
+"""Builds the λ Ebb modulator (rev 5).
 
-Assembles ebb.nitro from ../nitro/ebb.nitro.in and its parts, then makes the document: five
-knobs, three mode popups and four output arrows on the Main panel (layout: docs/ui/lambda-ebb.md,
-rev 2, symbols not yet included), and the gate source and output names on the Detail panel.
-The choice atom, popup and Detail panel follow Polarity's public Key Quantizer build
-(used with permission; see docs/nitro-notes.md).
+Assembles ebb.nitro from ../nitro/ebb.nitro.in and its parts, then makes the document:
+- the slot (17 x 17): the four output arrows and the ↗ button that opens the window;
+- the window: the front panel from Victor's layout.json (docs/ui/lambda-ebb.md), drawn with
+  lambda-core's panel helpers: knobs, mode steppers with LEDs lit in the hardware's colour code,
+  the panel symbols (../symbols, CC-BY-SA), printed legends, the curve display (curve.sksl) and
+  the output lights (lights.sksl).
+The choice atom follows Polarity's public Key Quantizer build (used with permission; see
+docs/nitro-notes.md).
 """
 from __future__ import annotations
 
@@ -14,9 +17,12 @@ from pathlib import Path
 import sys
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parents[1] / "lambda-core" / "builder"))
+sys.path[:0] = [str(HERE.parents[1] / "lambda-core" / "builder"), str(HERE)]
 import modulator_build  # noqa: E402
 import assemble  # noqa: E402
+import layout  # noqa: E402
+import panel  # noqa: E402
+import check_layout  # noqa: E402
 
 m, v, obj = modulator_build.m, modulator_build.v, modulator_build.obj
 from devices.common.hybrid_controls import DecimalSpec, compiled_ports, configure_decimal, make_port  # noqa: E402
@@ -42,40 +48,16 @@ CHOICES = [
 # The core's inputs in declared order (ebb.nitro.in); "note" is the host's note input.
 INPUTS = [k[0] for k in KNOBS] + [c[0] for c in CHOICES] + ["note"]
 
-# The panels (docs/ui/lambda-ebb.md): (page, kind, what, (x, y, w, h)). Kinds: label (what =
-# text), popup and knob (what = Nitro input), arrow and name (what = output 0 to 3).
-# Main (17 x 17) is the collapsed slot in the device chain; Detail (35 x 53) the expanded panel.
-PANEL_SIZES = {"Main": (17, 17), "Detail": (35, 53)}
-LAYOUT = [
-    # Main: the four arrows, numbered (rev 3 M1 to M8).
-    ("Main", "label", "1", (0, 0, 8, 3)),
-    ("Main", "label", "2", (9, 0, 8, 3)),
-    ("Main", "arrow", 0, (0, 3, 8, 5)),
-    ("Main", "arrow", 1, (9, 3, 8, 5)),
-    ("Main", "label", "3", (0, 9, 8, 3)),
-    ("Main", "label", "4", (9, 9, 8, 3)),
-    ("Main", "arrow", 2, (0, 12, 8, 5)),
-    ("Main", "arrow", 3, (9, 12, 8, 5)),
-    # Detail: the front panel (rev 3 items 1 to 16, 21 to 25; reserved cells left empty).
-    ("Detail", "label", "Range", (0, 0, 12, 3)),
-    ("Detail", "label", "Output", (23, 0, 12, 3)),
-    ("Detail", "popup", "range_mode", (0, 3, 12, 3)),
-    ("Detail", "popup", "output_mode", (23, 3, 12, 3)),
-    ("Detail", "knob", "frequency", (0, 6, 11, 9)),
-    ("Detail", "label", "Ramp", (11, 6, 13, 3)),
-    ("Detail", "popup", "ramp_mode", (11, 12, 13, 3)),
-    ("Detail", "knob", "shape", (24, 6, 11, 9)),
-    ("Detail", "knob", "smoothness", (13, 15, 9, 8)),
-    ("Detail", "knob", "slope", (1, 17, 9, 8)),
-    ("Detail", "knob", "shift", (25, 17, 9, 8)),
-    ("Detail", "label", "Gate", (0, 26, 12, 3)),
-    ("Detail", "popup", "gate_source", (0, 29, 12, 3)),
-    ("Detail", "label", "Names", (0, 39, 12, 3)),
-    ("Detail", "name", 0, (0, 42, 17, 3)),
-    ("Detail", "name", 1, (18, 42, 17, 3)),
-    ("Detail", "name", 2, (0, 45, 17, 3)),
-    ("Detail", "name", 3, (18, 45, 17, 3)),
-]
+# The window's layout is Victor's (layout.json, docs/ui/lambda-ebb.md rev 5); check_layout.py
+# and the build refuse it if any two items overlap, anything leaves the window or text cannot fit.
+LAYOUT_FILE = HERE / "layout.json"
+SYMBOLS = HERE.parent / "symbols"
+# The hardware's colour code for the first, second and third setting (the printed discs).
+GREEN, AMBER, MAGENTA = "#00F099", "#EBA100", "#E61980"
+LED_COLOURS = {"range_mode": {0: GREEN, 1: AMBER}, "ramp_mode": {0: GREEN, 1: AMBER, 2: MAGENTA},
+               "output_mode": {1: GREEN, 2: AMBER, 3: MAGENTA}}   # Gates: unlit, as on the hardware
+DISPLAY_OUTPUTS = 3   # curve_shape, curve_state, lights (ebb.nitro.in)
+LAST_BUILD: dict = {}  # the last window built, for preview.py
 
 
 def choice(identifier: str, name: str, labels: tuple[str, ...], default: int) -> dict:
@@ -103,7 +85,6 @@ def build_ebb(project: dict, binary: bytes, profile: dict, outputs: int) -> dict
     body = document["body"]
     old = list(m.walk(body))
     main = next(item for item in old if item["class_id"] == 1680)
-    detail = copy.deepcopy(main)
     shell_knob = next(item for item in old if item["class_id"] == 1763)
     templates = list(m.walk(m.component_templates()["body"]))
     core = copy.deepcopy(next(item for item in templates if item["class_id"] == 1721))
@@ -114,8 +95,9 @@ def build_ebb(project: dict, binary: bytes, profile: dict, outputs: int) -> dict
     _, signature = compiled_ports(compiler_profiles.unpack_ast(binary, profile), native_note_abi=True)
     names_in = [entry["name#8557"] for entry in signature[True]]
     expected = INPUTS[:-1] + ["note_thru"]
-    if names_in != expected or len(signature[False]) != OUTPUTS:
-        raise ValueError(f"core ports {names_in} / {len(signature[False])} outputs, expected {expected} / {OUTPUTS}")
+    if names_in != expected or len(signature[False]) != OUTPUTS + DISPLAY_OUTPUTS:
+        raise ValueError(f"core ports {names_in} / {len(signature[False])} outputs, "
+                         f"expected {expected} / {OUTPUTS + DISPLAY_OUTPUTS}")
     core["fields"]["code_storage#10421"] = v("ByteArray", list(b"\0" + binary))
     for incoming, key in ((True, "nitro_inputs#15756"), (False, "nitro_outputs#15757")):
         core["fields"][key] = v("ObjectList", [make_port(port, entry) for entry in signature[incoming]])
@@ -158,66 +140,59 @@ def build_ebb(project: dict, binary: bytes, profile: dict, outputs: int) -> dict
         names.append(name_value)
         sources.append(source)
 
-    # Panels.
-    items: dict[str, list] = {"Main": [], "Detail": []}
-
-    def place(page, cid, cname, model, rect, extras):
-        item = m.panel_item(cid, cname, model, pending, extras)
-        item["fields"]["layout_settings#6226"] = v("Object", m.layout(*rect))
-        items[page].append({"Object": item})
-        return item
-
-    def label(page, text, rect):
-        place(page, 1683, "label_panel_item", None, rect, {
-            "text#6219": v("String", text), "color#6520": v("Byte", 6),
-            "horizontal_alignment#6400": v("Byte", 0), "vertical_alignment#6401": v("Byte", 1),
-            "font#7188": v("Byte", 0)})
-
-    def popup(page, key, rect):
-        place(page, 1714, "popup_chooser_panel_item", controls[key], rect, {
-            "attribute_id#11012": v("Int16", 457), "title#6241": v("String", ""),
-            "label_style#6262": v("Byte", 0), "style#6266": v("Byte", 7), "color#7528": v("Int16", 6)})
-
-    titles = {k[0]: k[2] for k in KNOBS}
-    for page, kind, what, rect in LAYOUT:
-        width, height = PANEL_SIZES[page]
-        if rect[0] + rect[2] > width or rect[1] + rect[3] > height:
-            raise ValueError(f"{page} {kind} {what} {rect} is outside {width} x {height}")
-        if kind == "label":
-            label(page, what, rect)
+    # The window (rev 5): the plate, then Victor's items in his order. Drawings are owned after
+    # the core, their source.
+    data = layout.load(LAYOUT_FILE)
+    problems = layout.check(data, check_layout.LONGEST)
+    if problems:
+        raise ValueError("layout.json: " + "; ".join(problems))
+    drawings: list = []
+    window = panel.Window(body, pending, *data["window"], children=drawings)
+    window.plate(core, 4)
+    for item in data["items"]:
+        kind, rect = item["kind"], item["rect"]
+        if kind == "knob":
+            window.knob(controls[item["param"]], rect)
+        elif kind == "stepper":
+            window.popup(controls[item["param"]], rect, style=6)
         elif kind == "popup":
-            popup(page, what, rect)
-        elif kind == "knob":
-            place(page, 1687, "knob_panel_item", controls[what], rect, {
-                "attribute_id#11012": v("Byte", 255), "title#6241": v("String", titles[what]),
-                "knob_size#6223": v("Byte", 1), "knob_style#7055": v("Byte", 3),
-                "label_color#7056": v("Int16", 6), "pie_color#7057": v("Int16", 6),
-                "show_value_popup#10569": v("Bool", True), "show_value_popup_above#12359": v("Bool", False)})
-        elif kind == "arrow":
-            place(page, 1717, "mapping_source_panel_item", sources[what], rect, {
-                "attribute_id#11012": v("Byte", 255), "title#6241": v("String", ""),
-                "filename#6258": v("String", "")})
+            window.popup(controls[item["param"]], rect, style=7)
+        elif kind == "led":
+            window.led(controls[item["param"]], rect, LED_COLOURS[item["param"]])
+        elif kind == "symbol":
+            window.symbol(SYMBOLS / f"{item['file']}.svg", rect, {"#4d4d4d": panel.DIM})
+        elif kind == "text":
+            window.text(rect, item["text"], item.get("colour", panel.LEGEND), item["size_px"], item.get("align", "middle"))
+        elif kind == "display":
+            window.drawing((HERE / "curve.sksl").read_text(encoding="utf-8"), core, OUTPUTS, rect, second=OUTPUTS + 1)
+        elif kind == "lights":
+            window.drawing((HERE / "lights.sksl").read_text(encoding="utf-8"), core, OUTPUTS + 2, rect)
         elif kind == "name":
-            place(page, 1762, "text_field_panel_item", names[what], rect, {
+            window.place(1762, "text_field_panel_item", names[item["output"] - 1], rect, {
                 "multiline#6402": v("Bool", False), "horizontal_alignment#6684": v("Byte", 0),
                 "style#6685": v("Byte", 0)})
         else:
-            raise ValueError(f"unknown panel kind {kind!r}")
+            raise ValueError(f"layout.json: unknown kind {kind!r}")
+    front = window.panel(main)
+    LAST_BUILD.update(window=window, controls=controls)
 
-    panels = {page: (panel, *PANEL_SIZES[page]) for page, panel in (("Main", main), ("Detail", detail))}
-    for page, (panel, width, height) in panels.items():
-        panel["fields"]["root_item#6212"]["value"]["fields"]["items#6221"] = v("ObjectList", items[page])
-        panel["fields"].update({"name#6211": v("String", page), "width#6232": v("Byte", width),
-                                "height#6233": v("Byte", height), "expressions#6277": v("ObjectList", [])})
-    body["fields"]["panels#6213"] = v("ObjectList", [{"Object": p[0]} for p in panels.values()])
-    detail_ref = v("ObjectRef", 0)
-    body["fields"]["detail_panel#6695"] = detail_ref
-    pending.append((detail_ref, detail))
+    # The slot (17 x 17): the four arrows and the button that opens the window. No Detail panel,
+    # so no expand arrow.
+    slot = []
+    for i in range(OUTPUTS):
+        arrow = m.panel_item(1717, "mapping_source_panel_item", sources[i], pending, {
+            "attribute_id#11012": v("Byte", 255), "title#6241": v("String", ""), "filename#6258": v("String", "")})
+        arrow["fields"]["layout_settings#6226"] = v("Object", m.layout(0, 0, 8, 5))
+        slot.append({"Object": arrow})
+    body["fields"]["panels#6213"] = v("ObjectList", [{"Object": main}])
+    panel.pop_out_slot(body, slot, pending, front)
+    main["fields"]["root_item#6212"]["value"]["fields"]["items#6221"] = v("ObjectList", slot)
+    main["fields"].update({"name#6211": v("String", "Main"), "width#6232": v("Byte", 17),
+                           "height#6233": v("Byte", 17), "expressions#6277": v("ObjectList", [])})
 
     # Every executable component is owned and scheduled before its consumer.
-    children = [*names, *controls.values(), core, *sources]
+    children = [*names, *controls.values(), core, *sources, *(entry["Object"] for entry in drawings)]
     body["fields"]["child_components#173"] = v("ObjectList", [{"Object": c} for c in children])
-
     uid, description = project["identity"]["uuid"], project["presentation"]["description"]
     keywords = "function generator envelope lfo slope"
     for key, value in (("device_UUID#6369", uid), ("device_name#6370", project["name"]),

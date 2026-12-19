@@ -1,0 +1,31 @@
+// λ Ebb output lights: one bar per output (1 to 4, left to right), standing for the hardware's
+// output LEDs. A bar grows up from the centre line for a positive value (amber) and down for a
+// negative one (blue); a gate shows as a full or empty upper half.
+// audioLow = <out 1, out 2, out 3, out 4>, each -1..+1 as sent to the arrows.
+uniform float4 audioLow;
+
+half4 main(float2 fragCoord) {
+    float2 size = iResolution.xy;
+    float3 colour = float3(0.086, 0.086, 0.094);
+    float margin = 4.0;
+    float column = (size.x - 2.0 * margin) / 4.0;
+    float i = floor((fragCoord.x - margin) / column);
+    if (i < 0.0 || i > 3.0) return half4(half3(colour), 1.0);
+    float inColumn = fragCoord.x - margin - i * column;
+    float half_height = 0.5 * (size.y - 2.0 * margin);
+    float centre = 0.5 * size.y;
+    float value = i < 0.5 ? audioLow.x : (i < 1.5 ? audioLow.y : (i < 2.5 ? audioLow.z : audioLow.w));
+    value = clamp(value, -1.0, 1.0);
+    if (inColumn > column * 0.2 && inColumn < column * 0.8) {
+        float up = centre - fragCoord.y;    // > 0 above the centre line
+        colour = float3(0.16, 0.16, 0.17);  // the empty bar
+        if (abs(up) <= half_height) {
+            if (value > 0.0 && up >= 0.0 && up <= value * half_height) colour = float3(0.922, 0.631, 0.0);
+            if (value < 0.0 && up <= 0.0 && -up <= -value * half_height) colour = float3(0.29, 0.64, 0.87);
+        } else {
+            colour = float3(0.086, 0.086, 0.094);
+        }
+        if (abs(up) < 0.5) colour = float3(0.45, 0.45, 0.47);   // centre line
+    }
+    return half4(half3(colour), 1.0);
+}

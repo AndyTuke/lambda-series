@@ -131,29 +131,37 @@ def extra_core(core: dict, source: Path, profile: dict, port: dict) -> dict:
 class Window:
     """The contents of a panel: items in drawing order (later items draw on top)."""
 
-    def __init__(self, body: dict, pending: list, width: int, height: int):
+    def __init__(self, body: dict, pending: list, width: int, height: int, children: list | None = None):
+        """`children`: the list the drawing components go in (default: the body's child list)."""
         self.pending, self.width, self.height = pending, width, height
-        self.children = body["fields"]["child_components#173"]["value"]
+        self.children = body["fields"]["child_components#173"]["value"] if children is None else children
         self.items, self.expressions = [], []
+        self.record = []   # what was placed, for preview.py: {"cid", "rect", "model", "fields", ...}
 
     def place(self, cid: int, name: str, model, rect, fields=None) -> dict:
         item = m.panel_item(cid, name, model, self.pending, fields or {})
         item["fields"]["layout_settings#6226"] = v("Object", m.layout(*rect))
         self.items.append({"Object": item})
+        self.record.append({"cid": cid, "rect": tuple(rect), "model": model, "fields": fields or {}, "item": item})
         return item
 
-    def drawing(self, code: str, source: dict, port: int, rect) -> dict:
+    def drawing(self, code: str, source: dict, port: int, rect, second: int | None = None) -> dict:
         """A live SkSL drawing (5512, shown by surface 5517). Its first input, `audioLow`, is
-        `source`'s output `port` (an f32<4>). Transparent where the shader returns half4(0)."""
+        `source`'s output `port` (an f32<4>); `second`, another output of `source`, becomes
+        `audioMedium` (as in Polarity's Step Sequencer). Transparent where it returns half4(0)."""
+        wires = [m.connection(source, self.pending, port)]
+        if second is not None:
+            wires.append(m.connection(source, self.pending, second))
         component = obj(5512, "", {
             "settings#6194": v("Object", m.settings(0, 0, [
-                m.connection(source, self.pending, port), *(empty_connection() for _ in range(8))])),
+                *wires, *(empty_connection() for _ in range(9 - len(wires)))])),
             "channel_count#607": v("Byte", 0), "name#374": v("String", ""),
             "prevent_parent_from_sleeping#11002": v("Bool", False),
             "preset_identifier#701": v("String", "PANEL_DRAWING"),
             "#16316": v("WideString", code)})
         self.children.append({"Object": component})  # after its source
         self.place(5517, "", component, rect)
+        self.record[-1].update(shader=code, ports=(port, second))
         return component
 
     def plate(self, source: dict, port: int) -> dict:
@@ -164,17 +172,50 @@ class Window:
         return self.place(1719, "image_panel_item", None, rect, {
             "filename#6258": v("String", ""), "svg_data#6259": v("String", markup)})
 
-    def text(self, rect, parts, colour: str = LEGEND, size_px: float = 7) -> dict:
-        """SVG text centred in `rect`. `parts` is a string, or [(text, colour)] spread evenly
-        across the rect (a colour-coded legend)."""
+    def text(self, rect, parts, colour: str = LEGEND, size_px: float = 7, align: str = "middle") -> dict:
+        """SVG text in `rect`, vertically centred. `parts` is a string, or [(text, colour)]
+        spread evenly across the rect (a colour-coded legend). `align`: start, middle or end."""
         if isinstance(parts, str):
             parts = [(parts, colour)]
         _, _, w, h = rect
         step = w * PX / len(parts)
-        spans = "".join(f'<text x="{step * (i + 0.5)}" y="{h * PX * 0.7}" fill="{c}" font-size="{size_px}" '
-                        f'font-family="sans-serif" text-anchor="middle">{t}</text>'
+        anchor = {"start": 0.0, "middle": 0.5, "end": 1.0}[align]
+        spans = "".join(f'<text x="{step * (i + anchor)}" y="{h * PX * 0.7}" fill="{c}" font-size="{size_px}" '
+                        f'font-family="sans-serif" text-anchor="{align}">{t}</text>'
                         for i, (t, c) in enumerate(parts))
         return self.image(f'<svg {NS} viewBox="0 0 {w * PX} {h * PX}">{spans}</svg>', rect)
+
+    def symbol(self, path: Path, rect, recolour: dict | None = None, fill: float = 1.0) -> dict:
+        """An SVG file (any viewBox) scaled to fit `rect` (times `fill`), centred, aspect kept.
+        `recolour`: {old colour: new colour} applied to its markup."""
+        import re
+        markup = path.read_text(encoding="utf-8")
+        vx, vy, vw, vh = (float(n) for n in re.search(r'viewBox="([^"]+)"', markup).group(1).split())
+        inner = re.search(r"<svg[^>]*>(.*)</svg>", markup, re.S).group(1)
+        for old, new in (recolour or {}).items():
+            inner = inner.replace(old, new)
+        _, _, w, h = rect
+        s = min(w * PX / vw, h * PX / vh) * fill
+        tx, ty = (w * PX - vw * s) / 2 - vx * s, (h * PX - vh * s) / 2 - vy * s
+        return self.image(f'<svg {NS} viewBox="0 0 {w * PX} {h * PX}"><g transform="translate({tx:.3f} {ty:.3f}) '
+                          f'scale({s:.4f})">{inner}</g></svg>', rect)
+
+    def led(self, model: dict, rect, colours: dict) -> None:
+        """An LED ring for a choice (preset id `model`'s): dark, and lit in colours[value] while
+        the choice has that value (values missing from `colours` leave it dark)."""
+        _, _, w, h = rect
+        c, r = w * PX / 2, min(w, h) * PX * 0.32
+        vb = f'viewBox="0 0 {w * PX} {h * PX}"'
+        self.image(f'<svg {NS} {vb}><circle cx="{c}" cy="{h * PX / 2}" r="{r}" fill="#26272b" stroke="#55575C" '
+                   f'stroke-width="2"/></svg>', rect)
+        identifier = model["fields"]["preset_identifier#701"]["value"]
+        current = model["fields"].get("value#457", {}).get("value")
+        for value, colour in colours.items():
+            lit = self.image(f'<svg {NS} {vb}><circle cx="{c}" cy="{h * PX / 2}" r="{r + 1.5}" fill="none" '
+                             f'stroke="{colour}" stroke-opacity="0.35" stroke-width="4"/><circle cx="{c}" '
+                             f'cy="{h * PX / 2}" r="{r}" fill="#26272b" stroke="{colour}" stroke-width="2.5"/>'
+                             f'<circle cx="{c}" cy="{h * PX / 2}" r="{r * 0.35}" fill="{colour}" fill-opacity="0.5"/></svg>', rect)
+            self.shown_when(lit, f"{identifier} == {value}", value == current)
 
     def knob(self, model: dict, rect) -> dict:
         return self.place(1687, "knob_panel_item", model, rect, {
@@ -201,6 +242,9 @@ class Window:
         self.expressions.append({"Object": obj(1728, "panel_expression", {
             "expression#6274": v("String", condition),
             "attribute_id#6316": v("Int16", 6309), "panel_item#6275": refer(self.pending, item)})})
+        for entry in self.record:
+            if entry["item"] is item:
+                entry["condition"] = condition
 
     def panel(self, main: dict, name: str = "Front") -> dict:
         """The finished panel, made from the device's Main panel."""

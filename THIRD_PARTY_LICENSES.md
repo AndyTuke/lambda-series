@@ -33,7 +33,7 @@ THE SOFTWARE.
 - **GPL 3.0 modules (Edges, Grids, Branches):** not used so far. They are AVR code under GPLv3; a port would keep their GPL notices.
 - The `test/` folders in upstream modules are not copied or built here (they are not needed).
 - `stmlib/third_party/STM` (STMicroelectronics firmware libraries): not compiled and not shipped.
-- **Hardware designs (CC BY-SA 3.0):** not used so far. Circuit models of the analogue modules would be derived from them and must credit the source (see docs/modules.md).
+- **Hardware designs (CC BY-SA 3.0):** the λ Ebb panel symbols (`lambda-tides2/symbols/`) are cut from the Tides 2 front panel drawing (`tides2/hardware_design/panel/tides2.ai`, panel artwork by Émilie Gillet). They stay under CC BY-SA 3.0, not the AGPLv3; see that folder's README. Circuit models of the analogue modules would be derived from the hardware designs too, and would credit them the same way (see docs/modules.md).
 
 ## Bitwig and Patchbay
 

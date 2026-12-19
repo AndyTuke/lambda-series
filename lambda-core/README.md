@@ -7,6 +7,8 @@ Code shared by every λ device, as mu-core is for the mu family. If a second dev
 | `builder/modulator_build.py` | Builds a modulator document from one Nitro core: outputs, mapping arrows, the Offset knob, the `extend` hook for a device's own panel, read-order check, revision id, codec run. |
 | `builder/modulator.py` | The document shell, from Polarity's `devices/common/modulator.py` (used with permission; see its header). |
 | `builder/panel.py` | Panel patterns proven on Bitwig 6.1.10: `Window` (plate, live drawings, SVG text, knobs, popups, triggers, show-when expressions), `pop_out_slot` (the 17 x 17 slot with four arrows and the ↗ button), choice / settable / trigger parameters, `extra_core` (a second Nitro core). |
+| `builder/layout.py` | A device's `layout.json` (Victor's): loads it and checks it. No two items share a cell, everything sits 1 unit inside the window, and text fits. The build refuses a layout that fails. |
+| `builder/preview.py` | Draws a `panel.Window` offline as Bitwig places things (SVGs at their px size, shaders over their rect, expressions), to check a window before loading it. |
 | `builder/assemble.py` | Nitro has no include: builds a `.nitro` from a template's `//@include` lines, and can compile it with the 6.1.10 compiler. |
 | `builder/lambda_ast.py` | What each workspace's `nitro_ast.py` shim calls, so the gate can check readable source against the built core. |
 | `sksl/plate.sksl` | The λ panel plate: #1E1F22 with a #8A8C92 edge. A drawing, because a window-sized SVG does not line up. |

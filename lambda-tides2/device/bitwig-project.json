@@ -19,6 +19,11 @@
   "sources": {
     "nitro": [
       "ebb.nitro"
+    ],
+    "sksl": [
+      "../../lambda-core/sksl/plate.sksl",
+      "curve.sksl",
+      "lights.sksl"
     ]
   },
   "adapter": {

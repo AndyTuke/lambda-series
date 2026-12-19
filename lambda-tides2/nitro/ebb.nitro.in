@@ -23,6 +23,10 @@ component lambda_ebb
     audio_outport f32 out2;
     audio_outport f32 out3;
     audio_outport f32 out4;
+    // For the window's display (device/curve.sksl, device/lights.sksl):
+    audio_outport f32<4> curve_shape;   // <pulse width, shape row + fraction, fold, ramp mode>
+    audio_outport f32<4> curve_state;   // <level, low-pass time constant (cycles), dot position, running>
+    audio_outport f32<4> lights;        // <out1, out2, out3, out4>
 
     i32 state_magic = 0;
 
@@ -157,22 +161,81 @@ component lambda_ebb
         f32 scale = 0.125;
         if (sel_ramp == 1) { scale = 0.2; }
 
+        f32 o1 = 0.0;
+        f32 o2 = 0.0;
+        f32 o3 = 0.0;
+        f32 o4 = 0.0;
+        f32 pw_shown = 0.0;
+        f32 shape_shown = 0.0;
+        f32 fold_shown = 0.0;
+        f32 shift_shown = 0.0;
         if (ebb_started == 1)
         {
             sg_render(sel_ramp, sel_output, f0, fmin(fmax(knob_slope, 0.0), 1.0),
                       ebb_shape_taper(knob_shape), fmin(fmax(knob_smoothness, 0.0), 1.0),
                       fmin(fmax(knob_shift, 0.0), 1.0), flags, 0, 0.0);
-            out1 = fmin(fmax(sg_out[0] * scale, -1.0), 1.0);
-            out2 = fmin(fmax(sg_out[1] * scale, -1.0), 1.0);
-            out3 = fmin(fmax(sg_out[2] * scale, -1.0), 1.0);
-            out4 = fmin(fmax(sg_out[3] * scale, -1.0), 1.0);
+            o1 = fmin(fmax(sg_out[0] * scale, -1.0), 1.0);
+            o2 = fmin(fmax(sg_out[1] * scale, -1.0), 1.0);
+            o3 = fmin(fmax(sg_out[2] * scale, -1.0), 1.0);
+            o4 = fmin(fmax(sg_out[3] * scale, -1.0), 1.0);
+            // The generator's own conditioned parameters, for the display.
+            pw_shown = sg_pw;
+            shape_shown = sg_shape;
+            fold_shown = sg_fold;
+            shift_shown = sg_shift;
         }
         else
         {
-            out1 = 0.0;
-            out2 = 0.0;
-            out3 = 0.0;
-            out4 = 0.0;
+            // Idle: the same conditioning, from the knobs (without the anti-alias taming, which
+            // only matters at fast rates).
+            pw_shown = fmin(fmax(knob_slope, 0.0), 1.0);
+            if (pw_shown < 0.5) { pw_shown = 0.5 + 0.6 * (pw_shown - 0.5) / (fabs(pw_shown - 0.5) + 0.1); }
+            shape_shown = ebb_shape_taper(knob_shape) * 5.9999 + 5.0;
+            fold_shown = fmax(2.0 * (fmin(fmax(knob_smoothness, 0.0), 1.0) - 0.5), 0.0);
+            shift_shown = 2.0 * fmin(fmax(knob_shift, 0.0), 1.0) - 1.0;
         }
+        out1 = o1;
+        out2 = o2;
+        out3 = o3;
+        out4 = o4;
+
+        // The display. The curve is output 1: the shaped, folded slope (from the generator's own
+        // conditioned parameters) times a level that depends on the output mode.
+        f32 level = 1.0;
+        if (sel_output == 0) { level = shift_shown; }   // Gates: Shift is out 1's level
+        else if (sel_output == 1)
+        {
+            // Amplitude: out 1's share of the slope panned by Shift.
+            level = fmax(1.0 - fabs(1.0 - fabs(shift_shown * 5.1)), 0.0);
+            if (shift_shown < 0.0) { level = 0.0 - level; }
+        }
+        // Below the centre, Smoothness low-passes out 1: one pole's time constant in cycles.
+        f32 tau = 0.0;
+        f32 smooth_now = fmin(fmax(knob_smoothness, 0.0), 1.0);
+        if (smooth_now < 0.5)
+        {
+            f32 ratio = smooth_now * 2.0;
+            ratio = ratio * ratio;
+            ratio = ratio * ratio;
+            f32 f = rg_frequency[0] * 0.5;
+            f = f + (1.0 - f) * ratio;
+            tau = rg_frequency[0] / f;
+        }
+        // The dot: the phase, placed as the shader draws the curve (AR: attack, hold, release).
+        f32 phase = rg_phase[0];
+        f32 dot = phase;
+        f32 running = 1.0;
+        if (sel_ramp == 2)
+        {
+            f32 attack = 0.6666667 * pw_shown;
+            if (phase < 0.5) { dot = phase * 2.0 * attack; }
+            else if (phase == 0.5 && ebb_gate_high == 1) { dot = attack + 0.1666667; }
+            else { dot = attack + 0.3333333 + (phase - 0.5) * 2.0 * 0.6666667 * (1.0 - pw_shown); }
+        }
+        if (ebb_started == 0 || (sel_ramp != 1 && phase >= 1.0)) { running = 0.0; }
+        if (ebb_started == 0) { dot = 0.0; }
+        curve_shape = <pw_shown, shape_shown, fold_shown, cast(sel_ramp, f32)>;
+        curve_state = <level, tau, dot, running>;
+        lights = <o1, o2, o3, o4>;
     }
 }
