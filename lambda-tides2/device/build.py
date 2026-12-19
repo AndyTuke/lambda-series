@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Builds the λ Ebb modulator (rev 5).
+"""Builds the λ Ebb modulator (rev 6).
 
 Assembles ebb.nitro from ../nitro/ebb.nitro.in and its parts, then makes the document:
 - the slot (17 x 17): the four output arrows and the ↗ button that opens the window;
 - the window: the front panel from Victor's layout.json (docs/ui/lambda-ebb.md), drawn with
-  lambda-core's panel helpers: knobs, mode steppers with LEDs lit in the hardware's colour code,
-  the panel symbols (../symbols, CC-BY-SA), printed legends, the curve display (curve.sksl) and
-  the output lights (lights.sksl).
-The choice atom follows Polarity's public Key Quantizer build (used with permission; see
-docs/nitro-notes.md).
+  lambda-core's panel helpers: knobs, LED buttons lit in the hardware's colour code (one click
+  steps the mode), the panel symbols (../symbols, CC-BY-SA), printed legends, the curve display
+  (curve.sksl) and the output lights (lights.sksl).
+The LED buttons follow Polarity's Step Sequencer pattern (used with permission; see
+docs/nitro-notes.md, "Click-to-cycle"): a trigger under the ring fires the core's cycle_ inport,
+and the core sends the next value to the mode, a settable decimal.
 """
 from __future__ import annotations
 
@@ -38,15 +39,16 @@ KNOBS = [
     ("smoothness", "Smoothness", "Smooth", 0.0, 1.0, 0.5, 1),
     ("shift", "Shift", "Shift", 0.0, 1.0, 0.5, 1),
 ]
-# Choices: Nitro input, parameter name, entries, default.
-CHOICES = [
-    ("range_mode", "Range", ("Low", "Medium"), 1),
-    ("ramp_mode", "Ramp", ("AD", "Looping", "AR"), 1),
-    ("output_mode", "Output", ("Gates", "Amplitude", "Slope/Phase", "Frequency"), 0),
-    ("gate_source", "Gate", ("Off", "Notes"), 1),
+# Modes: Nitro input, parameter name, number of values, default, the core's cycle_ inport.
+# Each is a settable decimal (whole numbers) stepped by an LED button (rev 6).
+MODES = [
+    ("range_mode", "Range", 2, 1, "cycle_range"),
+    ("ramp_mode", "Ramp", 3, 1, "cycle_ramp"),
+    ("output_mode", "Output", 4, 0, "cycle_output"),
+    ("gate_source", "Gate", 2, 1, "cycle_gate"),
 ]
 # The core's inputs in declared order (ebb.nitro.in); "note" is the host's note input.
-INPUTS = [k[0] for k in KNOBS] + [c[0] for c in CHOICES] + ["note"]
+INPUTS = [k[0] for k in KNOBS] + [c[0] for c in MODES] + ["note"] + [c[4] for c in MODES]
 
 # The window's layout is Victor's (layout.json, docs/ui/lambda-ebb.md rev 5); check_layout.py
 # and the build refuse it if any two items overlap, anything leaves the window or text cannot fit.
@@ -55,29 +57,11 @@ SYMBOLS = HERE.parent / "symbols"
 # The hardware's colour code for the first, second and third setting (the printed discs).
 GREEN, AMBER, MAGENTA = "#00F099", "#EBA100", "#E61980"
 LED_COLOURS = {"range_mode": {0: GREEN, 1: AMBER}, "ramp_mode": {0: GREEN, 1: AMBER, 2: MAGENTA},
-               "output_mode": {1: GREEN, 2: AMBER, 3: MAGENTA}}   # Gates: unlit, as on the hardware
+               "output_mode": {1: GREEN, 2: AMBER, 3: MAGENTA},   # Gates: unlit, as on the hardware
+               "gate_source": {1: GREEN}}                        # Notes: lit
 DISPLAY_OUTPUTS = 3   # curve_shape, curve_state, lights (ebb.nitro.in)
+WRITE_OUTPUTS = len(MODES)   # set_range ... set_gate, after the display outputs
 LAST_BUILD: dict = {}  # the last window built, for preview.py
-
-
-def choice(identifier: str, name: str, labels: tuple[str, ...], default: int) -> dict:
-    return obj(180, "indexed_value_atom", {
-        "settings#6194": v("Object", m.settings()),
-        "channel_count#607": v("Byte", 0), "oversampling#608": v("Byte", 0),
-        "preset_identifier#701": v("String", identifier),
-        "name#374": v("String", name), "short_name#821": v("String", name),
-        "should_inherit_name#10561": v("Bool", False),
-        "value_type#702": v("Object", obj(155, "indexed_value_type", {
-            "items#393": v("ObjectList", [{"Object": obj(258, "indexed_value_item", {
-                "id#650": v("Byte", index), "name#651": v("String", label),
-                "icon#9823": v("String", ""), "description#9824": v("String", ""),
-                "deprecated#10795": v("Bool", False),
-            })} for index, label in enumerate(labels)]),
-            "default_value#6958": v("Byte", default), "is_periodic#16667": v("Bool", False),
-        })),
-        "allow_automation#7489": v("Bool", True),
-        "allow_modulation#7490": v("Bool", False), "value#457": v("Byte", default),
-    })
 
 
 def build_ebb(project: dict, binary: bytes, profile: dict, outputs: int) -> dict:
@@ -94,10 +78,13 @@ def build_ebb(project: dict, binary: bytes, profile: dict, outputs: int) -> dict
     # The core.
     _, signature = compiled_ports(compiler_profiles.unpack_ast(binary, profile), native_note_abi=True)
     names_in = [entry["name#8557"] for entry in signature[True]]
-    expected = INPUTS[:-1] + ["note_thru"]
-    if names_in != expected or len(signature[False]) != OUTPUTS + DISPLAY_OUTPUTS:
-        raise ValueError(f"core ports {names_in} / {len(signature[False])} outputs, "
-                         f"expected {expected} / {OUTPUTS + DISPLAY_OUTPUTS}")
+    names_out = [entry["name#8557"] for entry in signature[False]]
+    expected = ["note_thru" if name == "note" else name for name in INPUTS]
+    writes_at = OUTPUTS + DISPLAY_OUTPUTS
+    if names_in != expected or len(names_out) != writes_at + WRITE_OUTPUTS \
+            or names_out[writes_at:] != ["set_range", "set_ramp", "set_output", "set_gate"]:
+        raise ValueError(f"core ports {names_in} / {names_out}, expected {expected} and "
+                         f"{writes_at} outputs then the four set_ outputs")
     core["fields"]["code_storage#10421"] = v("ByteArray", list(b"\0" + binary))
     for incoming, key in ((True, "nitro_inputs#15756"), (False, "nitro_outputs#15757")):
         core["fields"][key] = v("ObjectList", [make_port(port, entry) for entry in signature[incoming]])
@@ -113,10 +100,21 @@ def build_ebb(project: dict, binary: bytes, profile: dict, outputs: int) -> dict
         atom["fields"]["short_name#821"] = v("String", title)
         atom["fields"]["value_type#702"]["value"]["fields"]["unit#296"] = v("Byte", unit)
         controls[port_name] = atom
-    for port_name, name, labels, default in CHOICES:
-        controls[port_name] = choice(port_name.upper(), name, labels, default)
+    # Modes: settable decimals the core writes (its set_ outputs), and a trigger per LED button.
+    modes, triggers = [], {}
+    for index, (port_name, name, count, default, cycle) in enumerate(MODES):
+        atom = panel.settable(knob_template, port_name.upper(), name, 0.0, float(count - 1))
+        atom["fields"]["value#712"] = v("Double", float(default))
+        atom["fields"]["value_type#702"]["value"]["fields"]["default_value#891"] = v("Double", float(default))
+        panel.writes(atom, core, writes_at + index, pending)
+        controls[port_name] = atom
+        modes.append(atom)
+        triggers[cycle] = panel.trigger_atom(f"{port_name.upper()}_CYCLE", f"Cycle {name}", name)
 
-    # Wiring, in the core's input order; the note input owns the host's note proxy.
+    # Wiring, in the core's input order. The note input owns the host's note proxy. Each mode is
+    # both the core's input and the target of its write (a loop, as in Probe Cycle Read): the
+    # core's wire owns the mode inline and the child list refers back to it, so no reference
+    # points forward.
     proxy_slot = body["fields"]["proxy_in_ports#177"]["value"][1]
     note_proxy = proxy_slot["Object"]
     wires = []
@@ -127,6 +125,12 @@ def build_ebb(project: dict, binary: bytes, profile: dict, outputs: int) -> dict
             wires.append(wire)
             proxy_slot.clear()
             proxy_slot["ObjectRef"] = 0
+        elif name in triggers:
+            wires.append(m.connection(triggers[name], pending))
+        elif name in {mode[0] for mode in MODES}:
+            wire = m.connection(controls[name], [], 0)
+            wire["Object"]["fields"]["source_component#248"] = v("Object", controls[name])
+            wires.append(wire)
         else:
             wires.append(m.connection(controls[name], pending))
     core["fields"]["settings#6194"]["value"] = m.settings(0, 0, wires)
@@ -153,11 +157,10 @@ def build_ebb(project: dict, binary: bytes, profile: dict, outputs: int) -> dict
         kind, rect = item["kind"], item["rect"]
         if kind == "knob":
             window.knob(controls[item["param"]], rect)
-        elif kind == "stepper":
-            window.popup(controls[item["param"]], rect, style=6)
-        elif kind == "popup":
-            window.popup(controls[item["param"]], rect, style=7)
         elif kind == "led":
+            # An LED button: the click target under the ring, which lights in the mode's colour.
+            cycle = next(mode[4] for mode in MODES if mode[0] == item["param"])
+            window.trigger(triggers[cycle], rect)
             window.led(controls[item["param"]], rect, LED_COLOURS[item["param"]])
         elif kind == "symbol":
             window.symbol(SYMBOLS / f"{item['file']}.svg", rect, {"#4d4d4d": panel.DIM})
@@ -191,8 +194,12 @@ def build_ebb(project: dict, binary: bytes, profile: dict, outputs: int) -> dict
                            "height#6233": v("Byte", 17), "expressions#6277": v("ObjectList", [])})
 
     # Every executable component is owned and scheduled before its consumer.
-    children = [*names, *controls.values(), core, *sources, *(entry["Object"] for entry in drawings)]
-    body["fields"]["child_components#173"] = v("ObjectList", [{"Object": c} for c in children])
+    # The modes are owned inside the core's wires, so the list refers back to them after the core.
+    knobs = [controls[k[0]] for k in KNOBS]
+    children = [{"Object": c} for c in (*names, *knobs, *triggers.values(), core)]
+    children += [panel.list_ref(pending, mode) for mode in modes]
+    children += [{"Object": c} for c in (*sources, *(entry["Object"] for entry in drawings))]
+    body["fields"]["child_components#173"] = v("ObjectList", children)
     uid, description = project["identity"]["uuid"], project["presentation"]["description"]
     keywords = "function generator envelope lfo slope"
     for key, value in (("device_UUID#6369", uid), ("device_name#6370", project["name"]),

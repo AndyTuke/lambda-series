@@ -9,8 +9,7 @@ sys.path.insert(0, str(HERE.parents[1] / "lambda-core" / "builder"))
 import layout  # noqa: E402
 
 # The longest text Bitwig draws in each of its own controls (entry names, default names).
-LONGEST = {"range_stepper": "Medium", "ramp_stepper": "Looping", "output_stepper": "Slope/Phase",
-           "gate_popup": "Notes", "name_1": "Out1", "name_2": "Out2", "name_3": "Out3", "name_4": "Out4"}
+LONGEST = {"name_1": "Out1", "name_2": "Out2", "name_3": "Out3", "name_4": "Out4"}
 
 if __name__ == "__main__":
     data = layout.load(HERE / "layout.json")

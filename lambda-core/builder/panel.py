@@ -209,7 +209,7 @@ class Window:
         self.image(f'<svg {NS} {vb}><circle cx="{c}" cy="{h * PX / 2}" r="{r}" fill="#26272b" stroke="#55575C" '
                    f'stroke-width="2"/></svg>', rect)
         identifier = model["fields"]["preset_identifier#701"]["value"]
-        current = model["fields"].get("value#457", {}).get("value")
+        current = model["fields"].get("value#457", model["fields"].get("value#712", {})).get("value")
         for value, colour in colours.items():
             lit = self.image(f'<svg {NS} {vb}><circle cx="{c}" cy="{h * PX / 2}" r="{r + 1.5}" fill="none" '
                              f'stroke="{colour}" stroke-opacity="0.35" stroke-width="4"/><circle cx="{c}" '

@@ -88,7 +88,7 @@ Research findings from 2026-12-18, for building λ-series devices. Check version
   - **The fix:** the first item that needs an object owns it inline, and later uses refer back to it, as the note-proxy wiring does. The panel list can hold an `ObjectRef` entry.
   - **Order:** Main must stay the first panel, because the root has no main-panel field. `detail_panel` is read after `panels`, so it can refer to any panel.
   - **Check before shipping a device:** walk the document in read order and confirm no reference points forward. Every device that loads passes this check.
-- **Click-to-cycle (Polarity's Step Sequencer pattern), 2026-12-18: probes built, results pending.**
+- **Click-to-cycle (Polarity's Step Sequencer pattern): WORKS (Andy, 2026-12-19, Probe Cycle Read).** The SVG LED (trigger under SVG ring pictures, writer core reading the parameter it writes) "works perfectly": one click steps the mode, no menu. The read-back loop loads fine, so use Cycle Read's wiring, not Cycle Count's own counter (which can drift). The shader-drawn LED and the bare trigger were not reported as working; use SVG LEDs.
   - **The pattern:**
     - A `trigger_value_atom` (239) is shown by a `trigger_panel_item` (1880) placed UNDER a drawing. Clicks pass through drawings.
     - The trigger fires an `event_inport void` in a second core.
@@ -97,6 +97,8 @@ Research findings from 2026-12-18, for building λ-series devices. Check version
   - **Probe Cycle Read:** the writer core reads the parameter it writes (a loop in the graph). Does it load, and does a click step the setting?
   - **Probe Cycle Count:** the writer keeps its own count (no loop). The likely drawback: it can drift from the parameter after automation or a project reload.
   - **Probe LED Click:** does a click on an SVG LED reach a popup under it?
+    - **Answer (Andy, 2026-12-19, screenshot): yes, but it opens the popup's drop-down menu.** Dragging changes the value. The same happens for popup styles 3 and 2 on their own. The LED ring looks right and lights in the setting's colour.
+    - So clicks do pass through drawings, but a popup cannot give a plain click-to-step. Only the trigger route (Cycle Read/Count) can.
   - Helpers for all of this are in `lambda-core/builder/panel.py` (`trigger_atom`, `settable`, `writes`, `extra_core`, `Window.trigger`).
 - **λ Ebb rev 5 in Bitwig (Andy, 2026-12-19, screenshot).**
   - **A drawing reads two core outputs.** The curve drawing's second input (`audioMedium`, wired as the drawing's second connection) carries the level, and the curve drew at full level. So `audioMedium` works in a modulator, and one drawing gets 8 floats.

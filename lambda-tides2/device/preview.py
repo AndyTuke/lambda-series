@@ -17,7 +17,6 @@ import build  # noqa: E402
 import preview  # noqa: E402
 
 BREAKS = [0.0, 0.26, 0.34, 0.42, 0.5, 0.58, 0.66, 0.74, 1.0, 1.0]
-ENTRIES = {c[0]: c[2] for c in build.CHOICES}
 
 SCENARIOS = {
     # name: (ramp, output, range, slope, shape, smoothness, shift, phase)
@@ -71,10 +70,8 @@ if __name__ == "__main__":
                                     build.build_ebb)
     window, controls = build.LAST_BUILD["window"], build.LAST_BUILD["controls"]
     for name, (ramp, output, rng, slope, shape, smooth, shift, phase) in SCENARIOS.items():
-        values = {"RAMP_MODE": ramp, "OUTPUT_MODE": output, "RANGE_MODE": rng}
-        labels = {id(controls[key]): ENTRIES[key][values[key.upper()]]
-                  for key in ("ramp_mode", "output_mode", "range_mode")}
-        labels[id(controls["gate_source"])] = "Notes"
+        values = {"RAMP_MODE": ramp, "OUTPUT_MODE": output, "RANGE_MODE": rng, "GATE_SOURCE": 1}
+        labels = {}
         lights = (0.8, -0.4, 1.0, 0.0)
         data = inputs(ramp, output, slope, shape, smooth, shift, phase)
         data[6] = lights

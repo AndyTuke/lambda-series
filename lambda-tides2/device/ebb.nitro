@@ -15,10 +15,13 @@ component lambda_ebb
     audio_inport f32 slope = 0.5;         // 0 to 1
     audio_inport f32 smoothness = 0.5;    // 0 to 1, centre = neither filter nor fold
     audio_inport f32 shift = 0.5;         // 0 to 1, centre = no shift
-    value_inport i32 range_mode = 1;      // 0 Low, 1 Medium ("range" is a Nitro keyword)
-    value_inport i32 ramp_mode = 1;       // 0 AD, 1 Looping, 2 AR
-    value_inport i32 output_mode = 0;     // 0 Gates, 1 Amplitude, 2 Slope/Phase, 3 Frequency
-    value_inport i32 gate_source = 1;     // 0 Off, 1 Notes
+    // The modes are settable decimals (whole numbers), so the LED buttons can step them: a click
+    // fires a cycle_ handler below, which sends the next value to the mode's set_ output, which
+    // writes the parameter (Polarity's Step Sequencer pattern; Probe Cycle Read, docs/nitro-notes.md).
+    audio_inport f32 range_mode = 1.0;    // 0 Low, 1 Medium ("range" is a Nitro keyword)
+    audio_inport f32 ramp_mode = 1.0;     // 0 AD, 1 Looping, 2 AR
+    audio_inport f32 output_mode = 0.0;   // 0 Gates, 1 Amplitude, 2 Slope/Phase, 3 Frequency
+    audio_inport f32 gate_source = 1.0;   // 0 Off, 1 Notes
 
     audio_outport f32 out1;
     audio_outport f32 out2;
@@ -28,6 +31,17 @@ component lambda_ebb
     audio_outport f32<4> curve_shape;   // <pulse width, shape row + fraction, fold, ramp mode>
     audio_outport f32<4> curve_state;   // <level, low-pass time constant (cycles), dot position, running>
     audio_outport f32<4> lights;        // <out1, out2, out3, out4>
+    // The LED buttons' writes, in the same order as the mode inputs.
+    event_outport f32 set_range;
+    event_outport f32 set_ramp;
+    event_outport f32 set_output;
+    event_outport f32 set_gate;
+
+    // Each mode as process last read it, for the cycle_ handlers.
+    i32 ebb_now_range = 1;
+    i32 ebb_now_ramp = 1;
+    i32 ebb_now_output = 0;
+    i32 ebb_now_gate = 1;
 
     i32 state_magic = 0;
 
@@ -679,6 +693,35 @@ component lambda_ebb
         }
     }
 
+    // The LED buttons: each click steps its mode to the next value, wrapping round.
+    event_inport void cycle_range
+    {
+        i32 next = ebb_now_range + 1;
+        if (next > 1) { next = 0; }
+        send set_range cast(next, f32);
+    }
+
+    event_inport void cycle_ramp
+    {
+        i32 next = ebb_now_ramp + 1;
+        if (next > 2) { next = 0; }
+        send set_ramp cast(next, f32);
+    }
+
+    event_inport void cycle_output
+    {
+        i32 next = ebb_now_output + 1;
+        if (next > 3) { next = 0; }
+        send set_output cast(next, f32);
+    }
+
+    event_inport void cycle_gate
+    {
+        i32 next = ebb_now_gate + 1;
+        if (next > 1) { next = 0; }
+        send set_gate cast(next, f32);
+    }
+
     // stmlib SemitonesToRatio, with the same two tables.
     f32 ebb_semitones_to_ratio(f32 semitones)
     {
@@ -712,14 +755,19 @@ component lambda_ebb
         f32 knob_slope = slope;
         f32 knob_smoothness = smoothness;
         f32 knob_shift = shift;
-        i32 sel_range = range_mode;
-        i32 sel_ramp = ramp_mode;
-        i32 sel_output = output_mode;
-        i32 sel_gate = gate_source;
-        if (sel_range < 0 || sel_range > 1) { sel_range = 1; }
-        if (sel_ramp < 0 || sel_ramp > 2) { sel_ramp = 1; }
-        if (sel_output < 0 || sel_output > 3) { sel_output = 0; }
-        if (sel_gate < 0 || sel_gate > 1) { sel_gate = 1; }
+        // Modes arrive as decimals: round to the nearest whole value.
+        i32 sel_range = cast(fmax(range_mode, 0.0) + 0.5, i32);
+        i32 sel_ramp = cast(fmax(ramp_mode, 0.0) + 0.5, i32);
+        i32 sel_output = cast(fmax(output_mode, 0.0) + 0.5, i32);
+        i32 sel_gate = cast(fmax(gate_source, 0.0) + 0.5, i32);
+        if (sel_range > 1) { sel_range = 1; }
+        if (sel_ramp > 2) { sel_ramp = 2; }
+        if (sel_output > 3) { sel_output = 3; }
+        if (sel_gate > 1) { sel_gate = 1; }
+        ebb_now_range = sel_range;
+        ebb_now_ramp = sel_ramp;
+        ebb_now_output = sel_output;
+        ebb_now_gate = sel_gate;
 
         // The firmware resets the smoothing filter when the output mode changes.
         if (sel_output != ebb_last_output_mode)

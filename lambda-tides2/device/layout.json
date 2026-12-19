@@ -1,5 +1,5 @@
 {
- "rev": 5,
+ "rev": 6,
  "window": [
   48,
   80
@@ -9,7 +9,7 @@
    "id": "range_label",
    "kind": "text",
    "rect": [
-    4,
+    6,
     1,
     7,
     3
@@ -22,10 +22,10 @@
    "id": "range_led",
    "kind": "led",
    "rect": [
-    12,
-    1,
-    3,
-    3
+    6,
+    8,
+    6,
+    6
    ],
    "param": "range_mode"
   },
@@ -55,7 +55,7 @@
    "id": "output_label",
    "kind": "text",
    "rect": [
-    28,
+    30,
     1,
     8,
     3
@@ -68,10 +68,10 @@
    "id": "output_led",
    "kind": "led",
    "rect": [
-    37,
-    1,
-    3,
-    3
+    30,
+    8,
+    6,
+    6
    ],
    "param": "output_mode"
   },
@@ -189,8 +189,8 @@
    "id": "ramp_label",
    "kind": "text",
    "rect": [
-    18,
-    18,
+    19,
+    17,
     5,
     3
    ],
@@ -202,10 +202,10 @@
    "id": "ramp_led",
    "kind": "led",
    "rect": [
+    19,
     24,
-    18,
-    3,
-    3
+    6,
+    6
    ],
    "param": "ramp_mode"
   },
@@ -214,7 +214,7 @@
    "kind": "symbol",
    "rect": [
     15,
-    21,
+    20,
     4,
     4
    ],
@@ -225,7 +225,7 @@
    "kind": "symbol",
    "rect": [
     20,
-    21,
+    20,
     4,
     4
    ],
@@ -236,7 +236,7 @@
    "kind": "symbol",
    "rect": [
     25,
-    21,
+    20,
     4,
     4
    ],
@@ -420,28 +420,6 @@
    "align": "start"
   },
   {
-   "id": "range_stepper",
-   "kind": "stepper",
-   "rect": [
-    1,
-    9,
-    16,
-    3
-   ],
-   "param": "range_mode"
-  },
-  {
-   "id": "output_stepper",
-   "kind": "stepper",
-   "rect": [
-    21,
-    9,
-    26,
-    3
-   ],
-   "param": "output_mode"
-  },
-  {
    "id": "frequency_knob",
    "kind": "knob",
    "rect": [
@@ -462,17 +440,6 @@
     9
    ],
    "param": "shape"
-  },
-  {
-   "id": "ramp_stepper",
-   "kind": "stepper",
-   "rect": [
-    13,
-    26,
-    20,
-    3
-   ],
-   "param": "ramp_mode"
   },
   {
    "id": "smoothness_knob",
@@ -506,17 +473,6 @@
     8
    ],
    "param": "shift"
-  },
-  {
-   "id": "gate_popup",
-   "kind": "popup",
-   "rect": [
-    1,
-    72,
-    14,
-    3
-   ],
-   "param": "gate_source"
   },
   {
    "id": "name_1",
@@ -561,6 +517,31 @@
     3
    ],
    "output": 4
+  },
+  {
+   "id": "gate_led",
+   "kind": "led",
+   "rect": [
+    2,
+    72,
+    6,
+    6
+   ],
+   "param": "gate_source"
+  },
+  {
+   "id": "gate_notes",
+   "kind": "text",
+   "rect": [
+    8,
+    73,
+    9,
+    3
+   ],
+   "text": "Notes",
+   "colour": "#00F099",
+   "size_px": 8,
+   "align": "start"
   }
  ]
 }
