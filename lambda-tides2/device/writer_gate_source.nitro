@@ -6,6 +6,7 @@ component lambda_ebb_writer_gate_source
 
     event_outport f32 mode_set;
     audio_outport f32<4> display;
+    audio_outport f32 mode_out;
 
     f32 current = 0.0;
 
@@ -20,5 +21,6 @@ component lambda_ebb_writer_gate_source
     {
         current = mode_now;
         display = <current, 0.0, 0.0, 0.0>;
+        mode_out = current;
     }
 }

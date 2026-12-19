@@ -15,8 +15,9 @@ component lambda_ebb
     audio_inport f32 smoothness = 0.5;    // 0 to 1, centre = neither filter nor fold
     audio_inport f32 shift = 0.5;         // 0 to 1, centre = no shift
     // The modes are settable decimals (whole numbers), so the LED buttons can step them. Each
-    // button's writer is its own small core (device/build.py, WRITER): rev 6 put the writes in
-    // this core and its display outputs then read zero.
+    // button's writer is its own small core (device/build.py, WRITER), and these inputs come from
+    // the writers' mode_out, not from the parameters: rev 6 and 7 wired the parameters here too
+    // and this core then gave no output.
     audio_inport f32 range_mode = 1.0;    // 0 Low, 1 Medium ("range" is a Nitro keyword)
     audio_inport f32 ramp_mode = 1.0;     // 0 AD, 1 Looping, 2 AR
     audio_inport f32 output_mode = 0.0;   // 0 Gates, 1 Amplitude, 2 Slope/Phase, 3 Frequency
