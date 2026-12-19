@@ -1,5 +1,5 @@
 {
- "rev": 6,
+ "rev": 7,
  "window": [
   48,
   80
@@ -273,7 +273,7 @@
    "kind": "symbol",
    "rect": [
     23,
-    30,
+    31,
     3,
     2
    ],
@@ -284,7 +284,7 @@
    "kind": "symbol",
    "rect": [
     17,
-    38,
+    39,
     3,
     2
    ],
@@ -295,7 +295,7 @@
    "kind": "symbol",
    "rect": [
     29,
-    38,
+    39,
     3,
     2
    ],
@@ -306,7 +306,7 @@
    "kind": "text",
    "rect": [
     18,
-    41,
+    42,
     13,
     3
    ],
@@ -319,7 +319,7 @@
    "kind": "symbol",
    "rect": [
     7,
-    33,
+    31,
     3,
     2
    ],
@@ -330,7 +330,7 @@
    "kind": "symbol",
    "rect": [
     1,
-    41,
+    39,
     3,
     2
    ],
@@ -341,7 +341,7 @@
    "kind": "symbol",
    "rect": [
     13,
-    41,
+    39,
     3,
     2
    ],
@@ -352,7 +352,7 @@
    "kind": "text",
    "rect": [
     5,
-    44,
+    42,
     7,
     3
    ],
@@ -365,7 +365,7 @@
    "kind": "text",
    "rect": [
     37,
-    44,
+    42,
     7,
     3
    ],
@@ -407,19 +407,6 @@
    "align": "start"
   },
   {
-   "id": "outputs_label",
-   "kind": "text",
-   "rect": [
-    18,
-    69,
-    9,
-    3
-   ],
-   "text": "Outputs",
-   "size_px": 8,
-   "align": "start"
-  },
-  {
    "id": "frequency_knob",
    "kind": "knob",
    "rect": [
@@ -446,7 +433,7 @@
    "kind": "knob",
    "rect": [
     20,
-    33,
+    34,
     9,
     8
    ],
@@ -457,7 +444,7 @@
    "kind": "knob",
    "rect": [
     4,
-    36,
+    34,
     9,
     8
    ],
@@ -468,55 +455,11 @@
    "kind": "knob",
    "rect": [
     36,
-    36,
+    34,
     9,
     8
    ],
    "param": "shift"
-  },
-  {
-   "id": "name_1",
-   "kind": "name",
-   "rect": [
-    18,
-    72,
-    14,
-    3
-   ],
-   "output": 1
-  },
-  {
-   "id": "name_2",
-   "kind": "name",
-   "rect": [
-    33,
-    72,
-    14,
-    3
-   ],
-   "output": 2
-  },
-  {
-   "id": "name_3",
-   "kind": "name",
-   "rect": [
-    18,
-    76,
-    14,
-    3
-   ],
-   "output": 3
-  },
-  {
-   "id": "name_4",
-   "kind": "name",
-   "rect": [
-    33,
-    76,
-    14,
-    3
-   ],
-   "output": 4
   },
   {
    "id": "gate_led",

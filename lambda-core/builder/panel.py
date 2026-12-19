@@ -145,13 +145,17 @@ class Window:
         self.record.append({"cid": cid, "rect": tuple(rect), "model": model, "fields": fields or {}, "item": item})
         return item
 
-    def drawing(self, code: str, source: dict, port: int, rect, second: int | None = None) -> dict:
+    def drawing(self, code: str, source: dict, port: int, rect, second: int | None = None,
+                extra: list | None = None) -> dict:
         """A live SkSL drawing (5512, shown by surface 5517). Its first input, `audioLow`, is
         `source`'s output `port` (an f32<4>); `second`, another output of `source`, becomes
-        `audioMedium` (as in Polarity's Step Sequencer). Transparent where it returns half4(0)."""
+        `audioMedium` (as in Polarity's Step Sequencer). `extra`: more (core, port) inputs, in
+        the next slots, which give those cores a consumer. Transparent where it returns half4(0)."""
         wires = [m.connection(source, self.pending, port)]
         if second is not None:
             wires.append(m.connection(source, self.pending, second))
+        for core, out in extra or []:
+            wires.append(m.connection(core, self.pending, out))
         component = obj(5512, "", {
             "settings#6194": v("Object", m.settings(0, 0, [
                 *wires, *(empty_connection() for _ in range(9 - len(wires)))])),
@@ -164,9 +168,9 @@ class Window:
         self.record[-1].update(shader=code, ports=(port, second))
         return component
 
-    def plate(self, source: dict, port: int) -> dict:
+    def plate(self, source: dict, port: int, extra: list | None = None) -> dict:
         """The dark grey λ plate over the whole window (lambda-core/sksl/plate.sksl)."""
-        return self.drawing(shader("plate.sksl"), source, port, (0, 0, self.width, self.height))
+        return self.drawing(shader("plate.sksl"), source, port, (0, 0, self.width, self.height), extra=extra)
 
     def image(self, markup: str, rect) -> dict:
         return self.place(1719, "image_panel_item", None, rect, {

@@ -18,7 +18,11 @@
   },
   "sources": {
     "nitro": [
-      "ebb.nitro"
+      "ebb.nitro",
+      "writer_range_mode.nitro",
+      "writer_ramp_mode.nitro",
+      "writer_output_mode.nitro",
+      "writer_gate_source.nitro"
     ],
     "sksl": [
       "../../lambda-core/sksl/plate.sksl",
