@@ -88,6 +88,32 @@ Research findings from 2026-12-18, for building λ-series devices. Check version
   - **The fix:** the first item that needs an object owns it inline, and later uses refer back to it, as the note-proxy wiring does. The panel list can hold an `ObjectRef` entry.
   - **Order:** Main must stay the first panel, because the root has no main-panel field. `detail_panel` is read after `panels`, so it can refer to any panel.
   - **Check before shipping a device:** walk the document in read order and confirm no reference points forward. Every device that loads passes this check.
+- **Click-to-cycle (Polarity's Step Sequencer pattern), 2026-12-18: probes built, results pending.**
+  - **The pattern:**
+    - A `trigger_value_atom` (239) is shown by a `trigger_panel_item` (1880) placed UNDER a drawing. Clicks pass through drawings.
+    - The trigger fires an `event_inport void` in a second core.
+    - That core runs `send x value;` on an `event_outport f32`, wired as the inport of a `settable_decimal_value_atom` (2037), which sets the parameter.
+    - Booleans cannot be event-written.
+  - **Probe Cycle Read:** the writer core reads the parameter it writes (a loop in the graph). Does it load, and does a click step the setting?
+  - **Probe Cycle Count:** the writer keeps its own count (no loop). The likely drawback: it can drift from the parameter after automation or a project reload.
+  - **Probe LED Click:** does a click on an SVG LED reach a popup under it?
+  - Helpers for all of this are in `lambda-core/builder/panel.py` (`trigger_atom`, `settable`, `writes`, `extra_core`, `Window.trigger`).
+- **λ Ebb rev 5 in Bitwig (Andy, 2026-12-19, screenshot).**
+  - **A drawing reads two core outputs.** The curve drawing's second input (`audioMedium`, wired as the drawing's second connection) carries the level, and the curve drew at full level. So `audioMedium` works in a modulator, and one drawing gets 8 floats.
+  - **The whole window drew as laid out:**
+    - the shader plate;
+    - SVG text legends at 8 px, readable;
+    - symbol SVGs scaled into small rects;
+    - knobs with no title, steppers, a popup, name fields;
+    - the curve and the bar drawings.
+    - No overlaps, and nothing clipped at the edge with a 1-unit margin.
+  - **Stepper (popup style 6) text is cut sooner than the 2-units-per-character budget predicts.** "Medium" in 16 units showed "Med...". "Frequency" in 26 and "Looping" in 20 showed in full. The arrows and the bold text take more room.
+  - **Andy dislikes ◀ name ▶ steppers for the modes.** He wants the LED buttons (a round button whose ring lights in the setting's colour, the coloured discs as its legend), clicked to cycle. A 3 x 3 LED ring is too small to read as a button.
+- **The tools that keep a window right** (all in `lambda-core/builder`):
+  - `layout.py`: the build refuses any overlap, any item touching the window edge, and text that cannot fit.
+  - `preview.py`: an offline picture of the window as Bitwig places things. Run `lambda-tides2/device/preview.py <folder>` and look before handing a build to Andy.
+  - `lambda-tides2/tools/check_curve.py`: proves the display formulas match the wave tables.
+  - `lambda-tides2/tools/panel_symbols.py`: cuts symbols from the panel PDF's "impression" layer.
 
 ## Other references
 
