@@ -23,7 +23,7 @@ def _visible(entry: dict, values: dict) -> bool:
     if not condition:
         return True
     name, value = (part.strip() for part in condition.split("=="))
-    return values.get(name) == int(value)
+    return values.get(name) == float(value)
 
 
 def render(window, target: str, values: dict, inputs: dict, labels: dict | None = None) -> None:
