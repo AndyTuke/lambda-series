@@ -11,7 +11,8 @@ Probes LED Toggle, Four, Two, Two Swap, Two Count and Pack, 2026-12-20). Why it 
   Nitro state is never saved, only parameters are.
 - So every button's mode is packed into ONE parameter, read and written by ONE writer.
 - Shader-drawn LEDs fed by a core did not redraw on click; SVG rings shown by a panel test do.
-  Panel tests know > < == && || * and brackets but not floor, % or & (Probes Expr 1-9), so an
+  Panel tests know > < == && || * and brackets but not floor, % or & (Probes Expr 1-9), nor a
+  negative number (suspected cause of Ebb rev 12's "Unsupported type used in expression: double"), so an
   LED reads its own digit as an OR of ranges, one per combination of the higher digits: one lit
   ring per colour, its test longer the lower its digit sits.
 The cost: the modes cannot be automated one by one.
@@ -107,8 +108,13 @@ class LedButtons:
             ranges = []
             for base in bases:
                 low, high = base + value * place, base + (value + 1) * place
-                ranges.append(f"({self.identifier} > {(low - 0.5) / self.scale!r} && "
-                              f"{self.identifier} < {(high - 0.5) / self.scale!r})")
+                upper = f"{self.identifier} < {(high - 0.5) / self.scale!r}"
+                if low == 0:
+                    # No lower bound: a negative number ("-0.0001") in a test gives Bitwig's
+                    # "Unsupported type used in expression: double" (λ Ebb rev 12).
+                    ranges.append(f"({upper})")
+                else:
+                    ranges.append(f"({self.identifier} > {(low - 0.5) / self.scale!r} && {upper})")
             lit.append((colour, " || ".join(ranges), self.value(name, self.default_index) == value))
         return lit
 

@@ -214,8 +214,9 @@ class Window:
 
     def led_when(self, rect, lit: list) -> None:
         """An LED ring: dark, and lit in each (colour, show-when test, lit at first) while its test
-        holds. Tests may use > < >= <= == && || * and brackets (Probes Expr 1-8); not floor, % or
-        & (they are never true)."""
+        holds. Tests may use > < == && || * and brackets (Probes Expr 1-8); not floor, % or &
+        (never true); avoid negative numbers (suspected cause of "Unsupported type used in
+        expression: double")."""
         _, _, w, h = rect
         c, r = w * PX / 2, min(w, h) * PX * 0.32
         vb = f'viewBox="0 0 {w * PX} {h * PX}"'
