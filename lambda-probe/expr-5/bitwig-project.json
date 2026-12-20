@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "projectId": "lambda.probe-expr-5",
+  "name": "Probe Expr 5",
+  "surface": "modulator",
+  "target": {
+    "bitwigVersion": "6.1.10",
+    "platform": "windows-x86_64"
+  },
+  "identity": {
+    "uuid": "1e7f7b20-a5e6-4fd9-a5f1-2c786b7891c8",
+    "creator": "lambda-series",
+    "category": "Math"
+  },
+  "presentation": {
+    "type": "modulator",
+    "description": "Probe: does the panel test 'floor(VAL * 4) == 1' work?"
+  },
+  "sources": {
+    "nitro": [
+      "probe.nitro"
+    ],
+    "sksl": [
+      "../../lambda-core/sksl/plate.sksl"
+    ]
+  },
+  "adapter": {
+    "type": "external-builder",
+    "argv": [
+      "python",
+      "{workspace}/build.py",
+      "--output",
+      "{output}"
+    ]
+  },
+  "output": {
+    "path": "build/windows-6.1.10/Probe Expr 5.bwmodulator",
+    "libraryPath": "My Modulators/Probe Expr 5.bwmodulator"
+  },
+  "preflight": {
+    "profile": "source-document"
+  }
+}
