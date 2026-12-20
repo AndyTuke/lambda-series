@@ -9,5 +9,4 @@ Every probe is built from `lambda-core` (see its README). Build: run the workspa
 | `led-click` | Does one click on an LED button step the setting, and does a click on an SVG LED reach the popup under it? |
 | `cycle-read` | Click-to-cycle (Polarity's trigger pattern) where the writer core reads the setting: does a graph loop load and work? |
 | `cycle-count` | The same, the writer keeping its own count: does it drift from the knob? |
-| `led-four` | One LED button, wired as λ Ebb rev 9's Output LED (four values stored as 0, 0.25, 0.5, 0.75): with the three Output symbols above as a fixed legend: does each click step off, green, amber, magenta? |
 | `ebb-check` | Does λ Ebb's Nitro DSP match the C++ port inside Bitwig? Expected values: `lambda-tides2/port/build_expected.cmd`. |
