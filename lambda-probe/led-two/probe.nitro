@@ -1,0 +1,15 @@
+// Probe LED Two, the main core: does nothing. It exists because every modulator needs one;
+// its display output feeds the plate drawing. The offset input is the builder's hidden knob.
+component lambda_probe_led_two
+{
+    audio_inport f32 offset = 0.0;
+
+    audio_outport f32 out1;
+    audio_outport f32<4> display;
+
+    process
+    {
+        out1 = 0.0;
+        display = <offset, 0.0, 0.0, 0.0>;
+    }
+}
