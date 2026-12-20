@@ -14,7 +14,7 @@
   },
   "presentation": {
     "type": "modulator",
-    "description": "Probe: one LED button, clicked to step off, green, amber, red, wired as Ebb's Output LED."
+    "description": "Probe: one LED button, clicked to step off, green, amber, magenta under the three Output symbols, wired as Ebb's Output LED."
   },
   "sources": {
     "nitro": [
