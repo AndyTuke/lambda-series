@@ -1,29 +1,30 @@
 {
   "schemaVersion": 1,
-  "projectId": "lambda.probe-led-two-count",
-  "name": "Probe LED Two Count",
+  "projectId": "lambda.probe-led-pack",
+  "name": "Probe LED Pack",
   "surface": "modulator",
   "target": {
     "bitwigVersion": "6.1.10",
     "platform": "windows-x86_64"
   },
   "identity": {
-    "uuid": "00b85fa7-ec04-4b67-aa60-b31234a63b5c",
+    "uuid": "adf2fd63-8ac4-464e-8cc3-670723457efb",
     "creator": "lambda-series",
     "category": "Math"
   },
   "presentation": {
     "type": "modulator",
-    "description": "Probe: LED Two with writers that keep their own count (no loop)."
+    "description": "Probe: Ramp and Output LED buttons sharing one packed setting and one writer."
   },
   "sources": {
     "nitro": [
       "probe.nitro",
-      "writer_ramp.nitro",
-      "writer_output.nitro"
+      "writer.nitro"
     ],
     "sksl": [
-      "../../lambda-core/sksl/plate.sksl"
+      "../../lambda-core/sksl/plate.sksl",
+      "led_ramp.sksl",
+      "led_output.sksl"
     ]
   },
   "adapter": {
@@ -36,8 +37,8 @@
     ]
   },
   "output": {
-    "path": "build/windows-6.1.10/Probe LED Two Count.bwmodulator",
-    "libraryPath": "My Modulators/Probe LED Two Count.bwmodulator"
+    "path": "build/windows-6.1.10/Probe LED Pack.bwmodulator",
+    "libraryPath": "My Modulators/Probe LED Pack.bwmodulator"
   },
   "preflight": {
     "profile": "source-document"

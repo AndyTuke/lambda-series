@@ -1,6 +1,6 @@
-// Probe LED Two, the main core: does nothing. It exists because every modulator needs one;
+// Probe LED Pack, the main core: does nothing. It exists because every modulator needs one;
 // its display output feeds the plate drawing. The offset input is the builder's hidden knob.
-component lambda_probe_led_two
+component lambda_probe_led_pack
 {
     audio_inport f32 offset = 0.0;
 
