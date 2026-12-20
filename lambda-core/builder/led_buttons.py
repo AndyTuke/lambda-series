@@ -14,6 +14,14 @@ Probes LED Toggle, Four, Two, Two Swap, Two Count and Pack, 2026-12-20). Why it 
   "ID == value" do. One lit ring per packed value per LED (a few hundred small SVGs is fine).
 The cost: the modes cannot be automated one by one.
 
+The packed number: each button is one base-8 digit (Andy, 2026-12-20: a fixed digit per button,
+so buttons and settings can be added later without breaking saved projects). A button may have
+up to 8 settings; growing one within that leaves every saved value meaning the same. Add a new
+button only at the END of the list, and never change SLOTS or the order once released. Stored
+value = number / 8^buttons, exact in binary. The writer reads it as f32 (24 exact bits), so at
+most 8 buttons per device. Pictures per LED = the number of real combinations, so many buttons
+with many settings make a heavy panel (Marbles: check the count before building).
+
 Use:
     buttons = LedButtons("MODES", [("range_mode", "Range", 2, 1), ...], colours)
     pack, writer, triggers = buttons.build(knob_template, core_template, profile, port, pending,
@@ -24,6 +32,7 @@ Use:
 """
 from __future__ import annotations
 
+import itertools
 from pathlib import Path
 
 import modulator_build
@@ -66,27 +75,24 @@ component {component}
 
 
 class LedButtons:
-    """`modes`: (Nitro name, title, number of values, default) per button. `colours`: name ->
-    {value: "#rrggbb"}; values left out leave the LED dark."""
+    """`modes`: (Nitro name, title, number of values, default) per button, in digit order (the
+    first is the lowest digit). `colours`: name -> {value: "#rrggbb"}; values left out leave the
+    LED dark."""
 
     FIRST_OUTPUT = 2   # the writer's first mode output (after modes_set and display)
+    SLOTS = 8          # settings room per button: one base-8 digit each
 
     def __init__(self, identifier: str, modes: list[tuple], colours: dict, component: str):
         self.identifier, self.modes, self.colours, self.component = identifier, modes, colours, component
-        self.place, place = {}, 1
-        for name, _, count, _ in modes:
-            self.place[name] = place
-            place *= count
-        self.combinations = place
-        self.scale = 1
-        while self.scale < place:   # a power of two, so every stored value is exact
-            self.scale *= 2
+        if len(modes) > 8 or any(count > self.SLOTS for _, _, count, _ in modes):
+            raise ValueError("LED buttons: at most 8 buttons of at most 8 settings each")
+        self.place = {name: self.SLOTS ** i for i, (name, *_) in enumerate(modes)}
+        self.scale = self.SLOTS ** len(modes)   # a power of two, so every stored value is exact
         self.default_index = sum(self.place[name] * default for name, _, _, default in modes)
 
     def value(self, name: str, index: int) -> int:
         """One mode's value inside a packed index."""
-        count = next(mode[2] for mode in self.modes if mode[0] == name)
-        return (index // self.place[name]) % count
+        return (index // self.place[name]) % self.SLOTS
 
     def stored(self, index: int):
         """The parameter's value for an index, as the show-when test writes it (0 as proven)."""
@@ -95,8 +101,12 @@ class LedButtons:
     def led(self, name: str) -> dict:
         """{stored value: colour} for one mode's LED, for Window.led."""
         colours = self.colours[name]
-        return {self.stored(i): colours[self.value(name, i)] for i in range(self.combinations)
-                if self.value(name, i) in colours}
+        result = {}
+        for values in itertools.product(*(range(count) for _, _, count, _ in self.modes)):
+            index = sum(self.place[mode[0]] * value for mode, value in zip(self.modes, values))
+            if self.value(name, index) in colours:
+                result[self.stored(index)] = colours[self.value(name, index)]
+        return result
 
     def output(self, name: str) -> int:
         """The writer output that carries a mode as a whole number."""
@@ -118,8 +128,8 @@ class LedButtons:
             identifier=self.identifier, component=self.component, formula=formula, scale=self.scale,
             outs="\n".join(f"    audio_outport f32 {n}_out;" for n in names),
             state="\n".join(f"    i32 {n} = 0;" for n in names),
-            unpack="\n".join(f"        {name} = (index / {self.place[name]}) % {count};"
-                             for name, _, count, _ in self.modes),
+            unpack="\n".join(f"        {name} = (index / {self.place[name]}) % {self.SLOTS};"
+                             for name, *_ in self.modes),
             handlers=handlers,
             write_outs="\n".join(f"        {n}_out = cast({n}, f32);" for n in names))
 

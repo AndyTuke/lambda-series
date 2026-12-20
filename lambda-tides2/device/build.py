@@ -41,7 +41,8 @@ KNOBS = [
     ("shift", "Shift", "Shift", 0.0, 1.0, 0.5, 1),
 ]
 # Modes: Nitro input, title, number of values, default. All four are LED buttons sharing the
-# one MODES parameter (lambda-core/builder/led_buttons.py).
+# one MODES parameter, one base-8 digit each, in this order (lambda-core/builder/led_buttons.py).
+# Fixed once released: a new mode goes at the end; a mode may grow to 8 values (Range: High).
 MODES = [
     ("range_mode", "Range", 2, 1),
     ("ramp_mode", "Ramp", 3, 1),
