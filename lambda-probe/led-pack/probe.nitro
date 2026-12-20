@@ -1,15 +1,17 @@
-// Probe LED Pack, the main core: does nothing. It exists because every modulator needs one;
-// its display output feeds the plate drawing. The offset input is the builder's hidden knob.
-component lambda_probe_led_pack
+// Probe LED Pack, the main core: reads PACK (it never writes it, so no loop) and unpacks it for
+// the LED drawings, the way λ Ebb's main core feeds its curve display. display = (ramp, output).
+component lambda_probe_led_pack_main
 {
-    audio_inport f32 offset = 0.0;
+    audio_inport f32 pack = 0.0;
 
     audio_outport f32 out1;
     audio_outport f32<4> display;
 
     process
     {
+        i32 index = cast(pack * 16.0 + 0.5, i32);
+        i32 out_mode = index / 3;
         out1 = 0.0;
-        display = <offset, 0.0, 0.0, 0.0>;
+        display = <cast(index - 3 * out_mode, f32), cast(out_mode, f32), 0.0, 0.0>;
     }
 }

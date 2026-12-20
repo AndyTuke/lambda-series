@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "projectId": "lambda.probe-led-pack",
-  "name": "Probe LED Pack",
+  "projectId": "lambda.probe-led-pack-2",
+  "name": "Probe LED Pack 2",
   "surface": "modulator",
   "target": {
     "bitwigVersion": "6.1.10",
     "platform": "windows-x86_64"
   },
   "identity": {
-    "uuid": "adf2fd63-8ac4-464e-8cc3-670723457efb",
+    "uuid": "d269ec8c-fe82-41d8-9492-feadde0903cd",
     "creator": "lambda-series",
     "category": "Math"
   },
@@ -37,8 +37,8 @@
     ]
   },
   "output": {
-    "path": "build/windows-6.1.10/Probe LED Pack.bwmodulator",
-    "libraryPath": "My Modulators/Probe LED Pack.bwmodulator"
+    "path": "build/windows-6.1.10/Probe LED Pack 2.bwmodulator",
+    "libraryPath": "My Modulators/Probe LED Pack 2.bwmodulator"
   },
   "preflight": {
     "profile": "source-document"
