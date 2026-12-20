@@ -1,5 +1,5 @@
-// Probe LED Pack, the main core: reads PACK (it never writes it, so no loop) and unpacks it for
-// the LED drawings, the way λ Ebb's main core feeds its curve display. display = (ramp, output).
+// Probe LED Pack, the main core: reads PACK (it never writes it, so no loop) and unpacks it, as
+// λ Ebb's main core will read its modes. display = (ramp, output), fed to the plate only.
 component lambda_probe_led_pack_main
 {
     audio_inport f32 pack = 0.0;

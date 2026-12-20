@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Builds Probe LED Pack: the Ramp and Output LED buttons of Probe LED Two, but both settings
-live in ONE settable parameter (PACK) read and written by ONE writer core. So the device has a
+"""Builds Probe LED Pack 3: the Ramp and Output LED buttons of Probe LED Two, but both settings
+live in ONE settable parameter (PACK) read and written by ONE writer core, so the device has a
 single read-back loop, the one Bitwig honours (Probes LED Two and Two Swap: only the first loop
-works; Two Count: an own count forgets on reload). Two drawn LEDs show the unpacked settings,
-since one show-when test per LED colour cannot see inside a packed value.
-Rev 2: rev 1's LEDs, fed by the writer, never changed colour (Andy, 2026-12-20). Now the main
-core reads PACK (read only: no loop) and feeds the LEDs, as Ebb's curve display is fed, and a
-temporary knob on PACK shows whether the clicks write at all."""
+works; Two Count: an own count forgets on reload). PACK = (ramp + 3 x output) / 16.
+Pack 1 and 2 (Andy, 2026-12-20): the clicks write PACK (a knob on it moved), but LEDs drawn by
+shaders never changed colour, whether fed by the writer or the main core. So the LEDs are SVG
+rings again (as Probes LED Toggle and Four, which worked), one lit ring per PACK value, each shown
+by a plain "PACK == value" test."""
 from pathlib import Path
 import sys
 
@@ -19,11 +19,28 @@ m, v = modulator_build.m, modulator_build.v
 SYMBOLS = HERE.parents[1] / "lambda-tides2" / "symbols"
 LAST: dict = {}
 
-# Button: trigger id, name, legend symbols, LED shader, left x.
+GREEN, AMBER, MAGENTA = "#00F099", "#EBA100", "#E61980"   # the symbols' own colours
+RAMP_COLOURS = (GREEN, AMBER, MAGENTA)                    # by ramp 0, 1, 2
+OUTPUT_COLOURS = (None, GREEN, AMBER, MAGENTA)            # by output 0 (off), 1, 2, 3
+
+
+def stored(index: int):
+    """PACK's stored value for an index, as the show-when test writes it (0 as proven, else exact
+    sixteenths such as 0.0625)."""
+    return 0 if index == 0 else index / 16
+
+
+def led_colours(part):
+    """{PACK value: colour} for one LED; `part(index)` is that LED's colour at an index, or None."""
+    return {stored(i): part(i) for i in range(12) if part(i)}
+
+
+# Button: trigger id, name, legend symbols, LED colours by PACK value, left x.
 BUTTONS = [
-    ("RAMP_CYCLE", "Ramp", ("ramp-ad", "ramp-looping", "ramp-ar"), "led_ramp.sksl", 1),
+    ("RAMP_CYCLE", "Ramp", ("ramp-ad", "ramp-looping", "ramp-ar"),
+     led_colours(lambda i: RAMP_COLOURS[i % 3]), 1),
     ("OUTPUT_CYCLE", "Output", ("output-amplitude", "output-slope-phase", "output-frequency"),
-     "led_output.sksl", 17),
+     led_colours(lambda i: OUTPUT_COLOURS[i // 3]), 17),
 ]
 
 
@@ -48,17 +65,15 @@ def extend(body, main, items, pending, control, core, profile=None, port=None, *
     children[:] = [entry for entry in children if not any(entry is e for e in moved)] + moved
 
     # The window: the plate, then per button its three symbols in a row and the 6 x 6 LED below
-    # them: the click target under a drawing fed by the main core's display (ramp, output).
-    window = panel.Window(body, pending, 32, 24)
+    # them: the click target under the SVG rings.
+    window = panel.Window(body, pending, 32, 16)
     window.plate(core, 1, extra=[(writer, 1)])
     LAST["window"] = window   # for an offline preview
-    for trigger, (_, _, legend, shader, x) in zip(triggers, BUTTONS):
+    for trigger, (_, _, legend, colours, x) in zip(triggers, BUTTONS):
         for i, symbol in enumerate(legend):
             window.symbol(SYMBOLS / f"{symbol}.svg", (x + 5 * i, 3, 4, 4))
         window.trigger(trigger, (x + 4, 8, 6, 6))
-        window.drawing((HERE / shader).read_text(encoding="utf-8"), core, 1, (x + 4, 8, 6, 6))
-    # Temporary: the stored PACK, so a failed test shows whether the click or the drawing failed.
-    window.knob(pack, (12, 15, 8, 7))
+        window.led(pack, (x + 4, 8, 6, 6), colours)
     panel.pop_out_slot(body, items, pending, window.panel(main))
 
 
