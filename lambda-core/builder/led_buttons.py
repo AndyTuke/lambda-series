@@ -1,4 +1,7 @@
-"""LED buttons for a λ device: round LEDs you click to step a mode, lit in the mode's colour.
+"""WITHDRAWN (2026-12-20): the read-back loop this relies on kills the audio of every core that
+reads MODES (Probe Loop Audio; λ Ebb rev 13 made no sound). Kept until Probe Next replaces it.
+
+LED buttons for a λ device: round LEDs you click to step a mode, lit in the mode's colour.
 
 The recipe proven on Bitwig 6.1.10 (docs/nitro-notes.md, "LED buttons: the working recipe";
 Probes LED Toggle, Four, Two, Two Swap, Two Count and Pack, 2026-12-20). Why it has this shape:
