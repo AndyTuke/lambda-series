@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the λ Ebb modulator (rev 11).
+"""Builds the λ Ebb modulator (rev 12).
 
 Assembles ebb.nitro from ../nitro/ebb.nitro.in and its parts, then makes the document:
 - the slot (17 x 17): the four output arrows and the ↗ button that opens the window;
