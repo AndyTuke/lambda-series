@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "projectId": "lambda.probe-led-two-swap",
+  "name": "Probe LED Two Swap",
+  "surface": "modulator",
+  "target": {
+    "bitwigVersion": "6.1.10",
+    "platform": "windows-x86_64"
+  },
+  "identity": {
+    "uuid": "62da6f33-5a4d-44d0-812c-7b6c06c775cf",
+    "creator": "lambda-series",
+    "category": "Math"
+  },
+  "presentation": {
+    "type": "modulator",
+    "description": "Probe: LED Two with Output made first (left), Ramp second."
+  },
+  "sources": {
+    "nitro": [
+      "probe.nitro",
+      "writer_ramp.nitro",
+      "writer_output.nitro"
+    ],
+    "sksl": [
+      "../../lambda-core/sksl/plate.sksl"
+    ]
+  },
+  "adapter": {
+    "type": "external-builder",
+    "argv": [
+      "python",
+      "{workspace}/build.py",
+      "--output",
+      "{output}"
+    ]
+  },
+  "output": {
+    "path": "build/windows-6.1.10/Probe LED Two Swap.bwmodulator",
+    "libraryPath": "My Modulators/Probe LED Two Swap.bwmodulator"
+  },
+  "preflight": {
+    "profile": "source-document"
+  }
+}
