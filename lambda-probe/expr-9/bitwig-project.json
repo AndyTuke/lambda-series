@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "projectId": "lambda.probe-expr-9",
+  "name": "Probe Expr 9",
+  "surface": "modulator",
+  "target": {
+    "bitwigVersion": "6.1.10",
+    "platform": "windows-x86_64"
+  },
+  "identity": {
+    "uuid": "0d16dbe8-dc9a-4f17-adb3-c3b314851dde",
+    "creator": "lambda-series",
+    "category": "Math"
+  },
+  "presentation": {
+    "type": "modulator",
+    "description": "Probe: does the panel test '((VAL * 16) & 4) == 4' work?"
+  },
+  "sources": {
+    "nitro": [
+      "probe.nitro"
+    ],
+    "sksl": [
+      "../../lambda-core/sksl/plate.sksl"
+    ]
+  },
+  "adapter": {
+    "type": "external-builder",
+    "argv": [
+      "python",
+      "{workspace}/build.py",
+      "--output",
+      "{output}"
+    ]
+  },
+  "output": {
+    "path": "build/windows-6.1.10/Probe Expr 9.bwmodulator",
+    "libraryPath": "My Modulators/Probe Expr 9.bwmodulator"
+  },
+  "preflight": {
+    "profile": "source-document"
+  }
+}
