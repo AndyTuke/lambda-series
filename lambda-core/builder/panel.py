@@ -207,19 +207,26 @@ class Window:
     def led(self, model: dict, rect, colours: dict) -> None:
         """An LED ring for a choice (preset id `model`'s): dark, and lit in colours[value] while
         the choice has that value (values missing from `colours` leave it dark)."""
+        identifier = model["fields"]["preset_identifier#701"]["value"]
+        current = model["fields"].get("value#457", model["fields"].get("value#712", {})).get("value")
+        self.led_when(rect, [(colour, f"{identifier} == {value}", value == current)
+                             for value, colour in colours.items()])
+
+    def led_when(self, rect, lit: list) -> None:
+        """An LED ring: dark, and lit in each (colour, show-when test, lit at first) while its test
+        holds. Tests may use > < >= <= == && || * and brackets (Probes Expr 1-8); not floor, % or
+        & (they are never true)."""
         _, _, w, h = rect
         c, r = w * PX / 2, min(w, h) * PX * 0.32
         vb = f'viewBox="0 0 {w * PX} {h * PX}"'
         self.image(f'<svg {NS} {vb}><circle cx="{c}" cy="{h * PX / 2}" r="{r}" fill="#26272b" stroke="#55575C" '
                    f'stroke-width="2"/></svg>', rect)
-        identifier = model["fields"]["preset_identifier#701"]["value"]
-        current = model["fields"].get("value#457", model["fields"].get("value#712", {})).get("value")
-        for value, colour in colours.items():
-            lit = self.image(f'<svg {NS} {vb}><circle cx="{c}" cy="{h * PX / 2}" r="{r + 1.5}" fill="none" '
-                             f'stroke="{colour}" stroke-opacity="0.35" stroke-width="4"/><circle cx="{c}" '
-                             f'cy="{h * PX / 2}" r="{r}" fill="#26272b" stroke="{colour}" stroke-width="2.5"/>'
-                             f'<circle cx="{c}" cy="{h * PX / 2}" r="{r * 0.35}" fill="{colour}" fill-opacity="0.5"/></svg>', rect)
-            self.shown_when(lit, f"{identifier} == {value}", value == current)
+        for colour, condition, initially in lit:
+            ring = self.image(f'<svg {NS} {vb}><circle cx="{c}" cy="{h * PX / 2}" r="{r + 1.5}" fill="none" '
+                              f'stroke="{colour}" stroke-opacity="0.35" stroke-width="4"/><circle cx="{c}" '
+                              f'cy="{h * PX / 2}" r="{r}" fill="#26272b" stroke="{colour}" stroke-width="2.5"/>'
+                              f'<circle cx="{c}" cy="{h * PX / 2}" r="{r * 0.35}" fill="{colour}" fill-opacity="0.5"/></svg>', rect)
+            self.shown_when(ring, condition, initially)
 
     def knob(self, model: dict, rect) -> dict:
         return self.place(1687, "knob_panel_item", model, rect, {

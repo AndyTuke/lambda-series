@@ -22,8 +22,9 @@ def _visible(entry: dict, values: dict) -> bool:
     condition = entry.get("condition")
     if not condition:
         return True
-    name, value = (part.strip() for part in condition.split("=="))
-    return values.get(name) == float(value)
+    # Bitwig's test language as far as probed (> < == && || * brackets): evaluated as Python.
+    expression = condition.replace("&&", " and ").replace("||", " or ")
+    return bool(eval(expression, {"__builtins__": {}}, {k: float(x) for k, x in values.items()}))
 
 
 def render(window, target: str, values: dict, inputs: dict, labels: dict | None = None) -> None:

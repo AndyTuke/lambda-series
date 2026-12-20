@@ -10,8 +10,10 @@ Probes LED Toggle, Four, Two, Two Swap, Two Count and Pack, 2026-12-20). Why it 
 - A writer that keeps its own count instead starts again from the first value after a reload:
   Nitro state is never saved, only parameters are.
 - So every button's mode is packed into ONE parameter, read and written by ONE writer.
-- Shader-drawn LEDs fed by a core did not redraw on click; SVG rings shown by a panel test
-  "ID == value" do. One lit ring per packed value per LED (a few hundred small SVGs is fine).
+- Shader-drawn LEDs fed by a core did not redraw on click; SVG rings shown by a panel test do.
+  Panel tests know > < == && || * and brackets but not floor, % or & (Probes Expr 1-9), so an
+  LED reads its own digit as an OR of ranges, one per combination of the higher digits: one lit
+  ring per colour, its test longer the lower its digit sits.
 The cost: the modes cannot be automated one by one.
 
 The packed number: each button is one base-8 digit (Andy, 2026-12-20: a fixed digit per button,
@@ -19,15 +21,15 @@ so buttons and settings can be added later without breaking saved projects). A b
 up to 8 settings; growing one within that leaves every saved value meaning the same. Add a new
 button only at the END of the list, and never change SLOTS or the order once released. Stored
 value = number / 8^buttons, exact in binary. The writer reads it as f32 (24 exact bits), so at
-most 8 buttons per device. Pictures per LED = the number of real combinations, so many buttons
-with many settings make a heavy panel (Marbles: check the count before building).
+most 8 buttons per device. The number of ranges in a digit's test is the number of combinations
+of the digits above it: many buttons make long tests for the low digits (Ebb's Range: 24).
 
 Use:
     buttons = LedButtons("MODES", [("range_mode", "Range", 2, 1), ...], colours)
     pack, writer, triggers = buttons.build(knob_template, core_template, profile, port, pending,
                                            HERE / "writer.nitro")
     # main core input for a mode: m.connection(writer, pending, buttons.output(name))
-    # in the window: window.trigger(triggers[name], rect); window.led(pack, rect, buttons.led(name))
+    # in the window: window.trigger(triggers[name], rect); window.led_when(rect, buttons.led(name))
     # children: ..., *triggers.values(), writer, panel.list_ref(pending, pack), main core, ...
 """
 from __future__ import annotations
@@ -98,15 +100,25 @@ class LedButtons:
         """The parameter's value for an index, as the show-when test writes it (0 as proven)."""
         return 0 if index == 0 else index / self.scale
 
-    def led(self, name: str) -> dict:
-        """{stored value: colour} for one mode's LED, for Window.led."""
-        colours = self.colours[name]
-        result = {}
-        for values in itertools.product(*(range(count) for _, _, count, _ in self.modes)):
-            index = sum(self.place[mode[0]] * value for mode, value in zip(self.modes, values))
-            if self.value(name, index) in colours:
-                result[self.stored(index)] = colours[self.value(name, index)]
-        return result
+    def led(self, name: str) -> list:
+        """[(colour, show-when test, lit at first)] for one mode's LED, for Window.led_when. The
+        mode has value v while the packed number lies in [base + v x place, base + (v + 1) x place)
+        for one of the combinations (base) of the modes above it; the bounds sit half a step
+        outside so the tests never sit on a stored value."""
+        k = [mode[0] for mode in self.modes].index(name)
+        place = self.place[name]
+        higher = self.modes[k + 1:]
+        bases = [sum(self.place[mode[0]] * value for mode, value in zip(higher, values))
+                 for values in itertools.product(*(range(mode[2]) for mode in higher))]
+        lit = []
+        for value, colour in self.colours[name].items():
+            ranges = []
+            for base in bases:
+                low, high = base + value * place, base + (value + 1) * place
+                ranges.append(f"({self.identifier} > {(low - 0.5) / self.scale!r} && "
+                              f"{self.identifier} < {(high - 0.5) / self.scale!r})")
+            lit.append((colour, " || ".join(ranges), self.value(name, self.default_index) == value))
+        return lit
 
     def output(self, name: str) -> int:
         """The writer output that carries a mode as a whole number."""
