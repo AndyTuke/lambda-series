@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds Probe Expr 5 (see ../expr/build.py)."""
+"""Builds Probe Expr 8 (see ../expr/build.py)."""
 import importlib.util
 from pathlib import Path
 
@@ -9,4 +9,4 @@ expr = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(expr)
 
 if __name__ == "__main__":
-    expr.modulator_build.main(HERE, 1, extend=expr.make_extend(5), extra_outputs=1)
+    expr.modulator_build.main(HERE, 1, extend=expr.make_extend(8), extra_outputs=1)
