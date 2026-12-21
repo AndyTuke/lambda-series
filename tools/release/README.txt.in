@@ -1,0 +1,55 @@
+{name} {version}
+{underline}
+
+{summary}
+
+Built for: Bitwig Studio {bitwig}, {platform}
+Built:     {date}, from commit {commit} of the lambda-series source
+SHA-256 of {file}:
+  {sha256}
+
+
+WHAT YOU NEED
+
+- Bitwig Studio {bitwig} on {platform}. The device is compiled for that exact
+  version; it may not load in any other.
+- Patchbay Mod Loader (https://github.com/shaboogen-dev/Patchbay) with its
+  "Framework: Nitro Devices" mod switched on, and the map pack for Bitwig {bitwig}
+  if your Patchbay release does not cover it. Bitwig does not load this file
+  on its own.
+
+
+INSTALL
+
+1. Put "{file}" in a folder of your choice.
+2. In Patchbay, open Tools -> Device Folders and add that folder.
+3. Start Bitwig from the Patchbay window. Patchbay registers the folder's
+   devices at startup, so restart Bitwig after adding or updating a file.
+4. {name} is in the browser under Modulators. The arrow (↗) on the device
+   opens its full front panel.
+
+To update, replace the file with the new one and restart Bitwig from
+Patchbay. Projects that use the device keep their settings.
+
+
+FREE AND AS-IS
+
+Free, never sold, with no warranty and no promise of support. Patchbay and
+this device are not made, supported or endorsed by Bitwig GmbH. This project
+is independent and is not affiliated with or endorsed by Mutable Instruments.
+
+
+LICENCE AND CREDITS
+
+- {name} is free software under the GNU Affero General Public License v3.0
+  (LICENSE.txt). Source code: {source_url}
+- The sound engine is a port of open-source Eurorack module firmware by
+  Emilie Gillet, released by Mutable Instruments under the MIT licence
+  (THIRD_PARTY_LICENSES.md).
+- Panel symbols adapted from the {module} panel design by Emilie Gillet
+  (Mutable Instruments), CC BY-SA 3.0
+  (https://creativecommons.org/licenses/by-sa/3.0/). Those symbols, and any
+  change made to them, stay under CC BY-SA 3.0, not the AGPLv3.
+- Built with Polarity's Device Blueprints toolchain
+  (https://github.com/polarity/bitwig-devices) and loaded by shaboogen's
+  Patchbay. Thanks to both.
