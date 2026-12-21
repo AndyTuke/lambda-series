@@ -1,0 +1,22 @@
+// Probe Read, the main core: what can a core read? Out1 = the Offset knob (an ordinary
+// parameter: proves the core runs). Out2 = Hand, a settable no core writes, turned by hand.
+// Out3 = Click, a settable the writer sets by a click (as Probe Next). Read the numbers.
+component lambda_probe_read_main
+{
+    audio_inport f32 knob = 0.0;
+    audio_inport f32 hand = 0.0;
+    audio_inport f32 click = 0.0;
+
+    audio_outport f32 out1;
+    audio_outport f32 out2;
+    audio_outport f32 out3;
+    audio_outport f32<4> display;
+
+    process
+    {
+        out1 = knob;
+        out2 = hand;
+        out3 = click;
+        display = <0.0, 0.0, 0.0, 0.0>;
+    }
+}

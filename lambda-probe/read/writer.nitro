@@ -1,0 +1,15 @@
+// Probe Read, the writer: reads nothing (no loop). One click area under the LED, shown only
+// for the next value, sets Click to 1 or back to 0.
+component lambda_probe_read_writer
+{
+    event_outport f32 click_set;
+    audio_outport f32<4> display;
+
+    event_inport void click_to_0 { send click_set 0.0; }
+    event_inport void click_to_1 { send click_set 1.0; }
+
+    process
+    {
+        display = <0.0, 0.0, 0.0, 0.0>;
+    }
+}

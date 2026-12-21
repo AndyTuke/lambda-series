@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
-  "projectId": "lambda.probe-next",
-  "name": "Probe Next",
+  "projectId": "lambda.probe-read",
+  "name": "Probe Read",
   "surface": "modulator",
   "target": {
     "bitwigVersion": "6.1.10",
     "platform": "windows-x86_64"
   },
   "identity": {
-    "uuid": "bf86ea2c-2623-452d-9bc9-e07f5b54969a",
+    "uuid": "27f70f39-897a-4be8-9908-79245c50edaa",
     "creator": "lambda-series",
     "category": "Math"
   },
   "presentation": {
     "type": "modulator",
-    "description": "Probe: LED buttons with no loop: a trigger per value, only the next one shown."
+    "description": "Probe: can the main core read the Offset knob, a hand-set settable and a click-written settable?"
   },
   "sources": {
     "nitro": [
@@ -22,8 +22,7 @@
       "writer.nitro"
     ],
     "sksl": [
-      "../../lambda-core/sksl/plate.sksl",
-      "led_ramp.sksl"
+      "../../lambda-core/sksl/plate.sksl"
     ]
   },
   "adapter": {
@@ -36,8 +35,8 @@
     ]
   },
   "output": {
-    "path": "build/windows-6.1.10/Probe Next.bwmodulator",
-    "libraryPath": "My Modulators/Probe Next.bwmodulator"
+    "path": "build/windows-6.1.10/Probe Read.bwmodulator",
+    "libraryPath": "My Modulators/Probe Read.bwmodulator"
   },
   "preflight": {
     "profile": "source-document"
