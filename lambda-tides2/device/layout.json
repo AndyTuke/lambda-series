@@ -1,5 +1,5 @@
 {
- "rev": 7,
+ "rev": 8,
  "window": [
   48,
   80
@@ -38,7 +38,9 @@
     4,
     4
    ],
-   "file": "range-low"
+   "file": "note",
+   "source": "lambda-core",
+   "colour": "#00F099"
   },
   {
    "id": "range_medium",
@@ -49,7 +51,9 @@
     4,
     4
    ],
-   "file": "range-medium"
+   "file": "wave",
+   "source": "lambda-core",
+   "colour": "#EBA100"
   },
   {
    "id": "output_label",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the λ Ebb modulator (rev 18).
+"""Builds the λ Ebb modulator (rev 19).
 
 Assembles ebb.nitro from ../nitro/ebb.nitro.in and its parts, then makes the document:
 - the slot (17 x 17): the four output arrows and the ↗ button that opens the window;
@@ -58,6 +58,7 @@ INPUTS = [k[0] for k in KNOBS] + [c[0] for c in MODES] + TRANSPORT + ["note"]
 # and the build refuse it if any two items overlap, anything leaves the window or text cannot fit.
 LAYOUT_FILE = HERE / "layout.json"
 SYMBOLS = HERE.parent / "symbols"
+CORE_SYMBOLS = HERE.parents[1] / "lambda-core" / "symbols"   # λ's own (AGPLv3): note, wave
 # The hardware's colour code for the first, second and third setting (the printed discs).
 GREEN, AMBER, MAGENTA = "#00F099", "#EBA100", "#E61980"
 LED_COLOURS = {"range_mode": {0: GREEN, 1: AMBER}, "ramp_mode": {0: GREEN, 1: AMBER, 2: MAGENTA},
@@ -155,7 +156,10 @@ def build_ebb(project: dict, binary: bytes, profile: dict, outputs: int) -> dict
             # An LED button: the click targets under the ring, which lights in the mode's colour.
             BUTTONS.place(window, item["param"], rect)
         elif kind == "symbol":
-            window.symbol(SYMBOLS / f"{item['file']}.svg", rect, {"#4d4d4d": panel.DIM})
+            if item.get("source") == "lambda-core":   # λ's own symbols: a white disc, recoloured
+                window.symbol(CORE_SYMBOLS / f"{item['file']}.svg", rect, {"#ffffff": item["colour"]})
+            else:
+                window.symbol(SYMBOLS / f"{item['file']}.svg", rect, {"#4d4d4d": panel.DIM})
         elif kind == "text":
             window.text(rect, item["text"], item.get("colour", panel.LEGEND), item["size_px"], item.get("align", "middle"))
         elif kind == "display":

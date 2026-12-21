@@ -1,8 +1,14 @@
 # λ Ebb: layout spec
 
+## Rev 19 (2026-12-21): Range legends, note readout
+
+- **Range legends:** the hardware's "1/8" and "2" discs are replaced by λ's own symbols (`lambda-core/symbols`, AGPLv3, same disc size): an eighth note on green (synced) and a sine wave on amber (free). layout.json rev 8: `range_low` and `range_medium` take `"source": "lambda-core"` and a `colour` for the disc.
+- **Note readout:** in the synced range the display prints the note value ("8 BARS" ... "1/4" ... "1/32T") at its top left, in the Range green, on a dark backing. The core sends the note index in `curve_state.x` (it was the level, always 1); `curve.sksl` draws it in a 3 x 5 pixel font. Nothing shows in the free range. The Frequency knob's own readout still shows semitones.
+- **Bigger window: open.** A grid panel does not scale, so a bigger window means a bigger layout. Probe Big Window (lambda-probe/big-window) asks whether 60 x 100 opens whole and how big `knob_size` 0 to 3 draw. If the knobs grow, the layout scales by 1.25 (48 x 80 to 60 x 100).
+
 ## Rev 18 (2026-12-21): Andy's changes from the hardware
 
-- **Range:** Low (green) is tempo-synced; Frequency steps through 21 note values from 8 bars (left) to 1/32T (right), with 1/4 at the centre, dotted and triplet values in length order. Medium (amber) is free speed. The printed "1/8" and "2" range symbols are the hardware's and no longer describe the settings; a better legend is open.
+- **Range:** Low (green) is tempo-synced; Frequency steps through 21 note values from 8 bars (left) to 1/32T (right), with 1/4 at the centre, dotted and triplet values in length order. Medium (amber) is free speed. The printed range symbols were replaced in rev 19.
 - **Gate:** Sync (green) or Notes (amber). The LED is always lit, and a colour key ("Sync", "Notes") sits to its right. Sync runs on its own and, in the synced range while the transport plays, follows the song position.
 - **Display:** the central waveform at full level; the four light bars show the outputs.
 - **Output Amplitude:** Shift sweeps from all output 1 (left) to all output 4 (right), crossfading between neighbours.

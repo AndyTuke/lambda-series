@@ -25,7 +25,12 @@ SCENARIOS = {
     "3-ar-log-shape": (2, 2, 0, 0.7, 0.05, 0.5, 0.5, 0.5),
     "4-looping-folded": (1, 3, 1, 0.5, 0.5, 0.85, 0.5, 0.7),
     "5-looping-lowpass": (1, 2, 1, 0.2, 0.5, 0.05, 0.5, 0.2),
+    "6-synced-8-bars": (1, 0, 0, 0.5, 0.5, 0.5, 0.5, 0.3),
+    "7-synced-dotted": (0, 1, 0, 0.3, 0.8, 0.5, 0.5, 0.4),
+    "8-synced-triplet": (1, 0, 0, 0.9, 0.2, 0.5, 0.5, 0.6),
 }
+# The synced range's note value shown (index into ebb_note_beats): "1/4", "8 BARS", "1/16.", "1/32T".
+NOTES = {"3-ar-log-shape": 10, "6-synced-8-bars": 0, "7-synced-dotted": 14, "8-synced-triplet": 20}
 
 
 def taper(x):
@@ -34,9 +39,8 @@ def taper(x):
     return BREAKS[whole] + (BREAKS[whole + 1] - BREAKS[whole]) * (i - whole)
 
 
-def inputs(ramp, output, slope, shape, smooth, shift, phase):
+def inputs(ramp, output, slope, shape, smooth, shift, phase, readout=-1.0):
     pw = slope if slope >= 0.5 else 0.5 + 0.6 * (slope - 0.5) / (abs(slope - 0.5) + 0.1)
-    level = 1.0   # the central waveform at full level, whatever Shift and the output mode do
     tau = 0.0
     if smooth < 0.5:
         f0 = 2.0 / 48000.0
@@ -49,7 +53,7 @@ def inputs(ramp, output, slope, shape, smooth, shift, phase):
         attack = 0.6666667 * pw
         dot = phase * 2 * attack if phase < 0.5 else attack + 0.3333333 + (phase - 0.5) * 2 * 0.6666667 * (1 - pw)
     shape_curve = (pw, taper(shape) * 5.9999 + 5.0, max(2.0 * (smooth - 0.5), 0.0), float(ramp))
-    return {4: shape_curve, 5: (level, tau, dot, 1.0)}
+    return {4: shape_curve, 5: (float(readout), tau, dot, 1.0)}
 
 
 if __name__ == "__main__":
@@ -70,7 +74,7 @@ if __name__ == "__main__":
                   "RANGE_MODE": stored(rng), "GATE_SOURCE": stored(1)}
         labels = {}
         lights = (0.8, -0.4, 1.0, 0.0)
-        data = inputs(ramp, output, slope, shape, smooth, shift, phase)
+        data = inputs(ramp, output, slope, shape, smooth, shift, phase, NOTES.get(name, -1) if rng == 0 else -1)
         data[6] = lights
         preview.render(window, str(out / f"{name}.png"), values, data, labels)
         print(f"wrote {name}.png")
