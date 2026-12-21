@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "projectId": "lambda.probe-read-noknob",
+  "name": "Probe Read No Knob",
+  "surface": "modulator",
+  "target": {
+    "bitwigVersion": "6.1.10",
+    "platform": "windows-x86_64"
+  },
+  "identity": {
+    "uuid": "90251797-e621-4135-b4ce-3ba4b96aa260",
+    "creator": "lambda-series",
+    "category": "Math"
+  },
+  "presentation": {
+    "type": "modulator",
+    "description": "Probe: does a main core with no ordinary parameter input read settables?"
+  },
+  "sources": {
+    "nitro": [
+      "probe.nitro",
+      "writer.nitro"
+    ],
+    "sksl": [
+      "../../lambda-core/sksl/plate.sksl"
+    ]
+  },
+  "adapter": {
+    "type": "external-builder",
+    "argv": [
+      "python",
+      "{workspace}/build.py",
+      "--output",
+      "{output}"
+    ]
+  },
+  "output": {
+    "path": "build/windows-6.1.10/Probe Read No Knob.bwmodulator",
+    "libraryPath": "My Modulators/Probe Read No Knob.bwmodulator"
+  },
+  "preflight": {
+    "profile": "source-document"
+  }
+}

@@ -1,0 +1,17 @@
+// Probe Read Two, the writer: reads nothing. Two event outputs, one per setting.
+component lambda_probe_read_two_writer
+{
+    event_outport f32 a_set;
+    event_outport f32 b_set;
+    audio_outport f32<4> display;
+
+    event_inport void a_to_0 { send a_set 0.0; }
+    event_inport void a_to_1 { send a_set 1.0; }
+    event_inport void b_to_0 { send b_set 0.0; }
+    event_inport void b_to_1 { send b_set 1.0; }
+
+    process
+    {
+        display = <0.0, 0.0, 0.0, 0.0>;
+    }
+}
