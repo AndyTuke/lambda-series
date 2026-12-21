@@ -1,5 +1,12 @@
 # λ Ebb: layout spec
 
+## Rev 18 (2026-12-21): Andy's changes from the hardware
+
+- **Range:** Low (green) is tempo-synced; Frequency steps through 21 note values from 8 bars (left) to 1/32T (right), with 1/4 at the centre, dotted and triplet values in length order. Medium (amber) is free speed. The printed "1/8" and "2" range symbols are the hardware's and no longer describe the settings; a better legend is open.
+- **Gate:** Sync (green) or Notes (amber). The LED is always lit, and a colour key ("Sync", "Notes") sits to its right. Sync runs on its own and, in the synced range while the transport plays, follows the song position.
+- **Display:** the central waveform at full level; the four light bars show the outputs.
+- **Output Amplitude:** Shift sweeps from all output 1 (left) to all output 4 (right), crossfading between neighbours.
+
 ## Rev 5 (2026-12-19): the front window as `layout.json`
 
 The layout now lives in [lambda-tides2/device/layout.json](../../lambda-tides2/device/layout.json), checked by `lambda-tides2/device/check_layout.py` (no shared cells, all inside, text fits). That file is the source of truth for the window; the tables in rev 4 below are history.

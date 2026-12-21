@@ -5,7 +5,13 @@
 // what the hardware's front end does: it turns the knobs into the generator's parameters, makes
 // the gate from incoming notes, and scales the outputs from volts to Bitwig's -1..+1.
 //
-// Version 1: Low and Medium ranges, free-running clock, gate from notes (or off).
+// Version 1, with Andy's changes from the hardware (2026-12-21):
+// - Range Low (green) is tempo-synced: Frequency steps through note values, longest on the left
+//   (ebb_note_beats). Range Medium (amber) is free speed, as the hardware's medium range.
+// - Gate is Sync or Notes. Sync runs on its own; in the synced range, while the transport plays,
+//   the slope follows the song position (the hardware's clocked mode). Notes retrigger it.
+// - Output Amplitude: Shift sweeps from all output 1 (left) to all output 4 (right), crossfading
+//   between neighbours (the hardware's sweep runs from silent at the centre, inverting leftwards).
 component lambda_ebb
 {
     // Inputs, in the order the builder wires them (device/build.py, INPUTS).
@@ -19,7 +25,11 @@ component lambda_ebb
     audio_inport f32 range_mode = 0.125;  // 0 Low, 1 Medium ("range" is a Nitro keyword)
     audio_inport f32 ramp_mode = 0.125;   // 0 AD, 1 Looping, 2 AR
     audio_inport f32 output_mode = 0.0;   // 0 Gates, 1 Amplitude, 2 Slope/Phase, 3 Frequency
-    audio_inport f32 gate_source = 0.125; // 0 Off, 1 Notes
+    audio_inport f32 gate_source = 0.125; // 0 Sync, 1 Notes
+    // The host transport (component 1839, outputs 0 to 2), as in Polarity's Step Sequencer.
+    value_inport bool transport_playing;
+    audio_inport f64 beat_time;
+    audio_inport f32 beats_per_frame;
 
     audio_outport f32 out1;
     audio_outport f32 out2;
@@ -46,6 +56,13 @@ component lambda_ebb
     // The Shape knob's taper (cv_reader.cc kShapeBreakpoints): the ends travel far, the middle
     // three quarters of the knob covers 0.26 to 0.74.
     f32[10] ebb_shape_breakpoints = [0.0, 0.26, 0.34, 0.42, 0.5, 0.58, 0.66, 0.74, 1.0, 1.0];
+
+    // The synced range's note values in beats, longest first, so the Frequency knob runs from
+    // slow (left) to fast (right): 8, 4 and 2 bars, 1/1., 1/1, 1/2., 1/1T, 1/2, 1/4., 1/2T, 1/4
+    // (the knob's centre), 1/8., 1/4T, 1/8, 1/16., 1/8T, 1/16, 1/32., 1/16T, 1/32, 1/32T.
+    f32[21] ebb_note_beats = [32.0, 16.0, 8.0, 6.0, 4.0, 3.0, 2.6666667, 2.0, 1.5, 1.3333333, 1.0,
+                              0.75, 0.6666667, 0.5, 0.375, 0.3333333, 0.25, 0.1875, 0.1666667, 0.125,
+                              0.0833333];
 
     //@include tables.nitrofrag
     //@include ramp_generator.nitrofrag
@@ -119,6 +136,9 @@ component lambda_ebb
         f32 knob_slope = slope;
         f32 knob_smoothness = smoothness;
         f32 knob_shift = shift;
+        bool playing = transport_playing;
+        f64 beats_now = beat_time;
+        f32 tempo_now = beats_per_frame;
         // Modes arrive as index / 8: back to the nearest whole index.
         i32 sel_range = cast(fmax(range_mode, 0.0) * 8.0 + 0.5, i32);
         i32 sel_ramp = cast(fmax(ramp_mode, 0.0) * 8.0 + 0.5, i32);
@@ -154,12 +174,37 @@ component lambda_ebb
         ebb_note_on = 0;
         if (sel_gate == 0 || (flags & 2) != 0) { ebb_started = 1; }
 
-        // Frequency in cycles per sample: the range's root times the knob's transposition,
-        // at Bitwig's sample rate (the hardware's half-rate doubling does not apply here).
-        f32 root = 2.0;
-        if (sel_range == 0) { root = 0.125; }
+        // Frequency in cycles per sample. Medium: 2 Hz times the knob's transposition, at
+        // Bitwig's sample rate (the hardware's half-rate doubling does not apply here). Low
+        // (synced): one cycle per note value at the host tempo.
         f32 semitones = fmin(fmax(knob_frequency, -48.0), 48.0);
-        f32 f0 = root * ebb_semitones_to_ratio(semitones) / cast(EC.samplerate, f32);
+        f32 f0 = 2.0 * ebb_semitones_to_ratio(semitones) / cast(EC.samplerate, f32);
+        i32 use_ramp = 0;
+        f32 ramp = 0.0;
+        if (sel_range == 0)
+        {
+            i32 note = cast((semitones + 48.0) / 96.0 * 20.0 + 0.5, i32);
+            if (note < 0) { note = 0; }
+            if (note > 20) { note = 20; }
+            f32 beats = ebb_note_beats[note];
+            f32 per_frame = tempo_now;
+            if (per_frame <= 0.0) { per_frame = 2.0 / cast(EC.samplerate, f32); }   // 120 BPM
+            f0 = per_frame / beats;
+            // Sync while playing: the slope follows the song position, one ramp per note value.
+            if (sel_gate == 0 && playing)
+            {
+                f64 cycles = beats_now / cast(beats, f64);
+                if (cycles < 0.0) { cycles = 0.0; }
+                ramp = cast(cycles - cast(cast(cycles, i32), f64), f32);
+                use_ramp = 1;
+            }
+        }
+
+        // Amplitude: Shift 0 to 1 sweeps the slope from all output 1 to all output 4. The
+        // generator spreads it by idx = |2 x shift - 1| x 5.1 (output j gets 1 - |j - idx|), so
+        // feed it the shift that puts idx at 1 + 3 x Shift.
+        f32 shift_in = fmin(fmax(knob_shift, 0.0), 1.0);
+        if (sel_output == 1) { shift_in = 0.5 + 0.5 * (1.0 + 3.0 * shift_in) / 5.1; }
 
         f32 scale = 0.125;
         if (sel_ramp == 1) { scale = 0.2; }
@@ -176,7 +221,7 @@ component lambda_ebb
         {
             sg_render(sel_ramp, sel_output, f0, fmin(fmax(knob_slope, 0.0), 1.0),
                       ebb_shape_taper(knob_shape), fmin(fmax(knob_smoothness, 0.0), 1.0),
-                      fmin(fmax(knob_shift, 0.0), 1.0), flags, 0, 0.0);
+                      shift_in, flags, use_ramp, ramp);
             o1 = fmin(fmax(sg_out[0] * scale, -1.0), 1.0);
             o2 = fmin(fmax(sg_out[1] * scale, -1.0), 1.0);
             o3 = fmin(fmax(sg_out[2] * scale, -1.0), 1.0);

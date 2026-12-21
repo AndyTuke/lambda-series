@@ -473,16 +473,30 @@
    "param": "gate_source"
   },
   {
+   "id": "gate_sync",
+   "kind": "text",
+   "rect": [
+    9,
+    72,
+    8,
+    3
+   ],
+   "text": "Sync",
+   "colour": "#00F099",
+   "size_px": 8,
+   "align": "start"
+  },
+  {
    "id": "gate_notes",
    "kind": "text",
    "rect": [
-    8,
-    73,
     9,
+    75,
+    8,
     3
    ],
    "text": "Notes",
-   "colour": "#00F099",
+   "colour": "#EBA100",
    "size_px": 8,
    "align": "start"
   }

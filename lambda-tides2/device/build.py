@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the λ Ebb modulator (rev 14).
+"""Builds the λ Ebb modulator (rev 18).
 
 Assembles ebb.nitro from ../nitro/ebb.nitro.in and its parts, then makes the document:
 - the slot (17 x 17): the four output arrows and the ↗ button that opens the window;
@@ -50,7 +50,9 @@ MODES = [
     ("gate_source", "Gate", 2, 1),
 ]
 # The core's inputs in declared order (ebb.nitro.in); "note" is the host's note input.
-INPUTS = [k[0] for k in KNOBS] + [c[0] for c in MODES] + ["note"]
+# The host transport's outputs 0 to 2 follow the modes.
+TRANSPORT = ["transport_playing", "beat_time", "beats_per_frame"]
+INPUTS = [k[0] for k in KNOBS] + [c[0] for c in MODES] + TRANSPORT + ["note"]
 
 # The window's layout is Victor's (layout.json, docs/ui/lambda-ebb.md rev 5); check_layout.py
 # and the build refuse it if any two items overlap, anything leaves the window or text cannot fit.
@@ -60,7 +62,7 @@ SYMBOLS = HERE.parent / "symbols"
 GREEN, AMBER, MAGENTA = "#00F099", "#EBA100", "#E61980"
 LED_COLOURS = {"range_mode": {0: GREEN, 1: AMBER}, "ramp_mode": {0: GREEN, 1: AMBER, 2: MAGENTA},
                "output_mode": {1: GREEN, 2: AMBER, 3: MAGENTA},   # Gates: unlit, as on the hardware
-               "gate_source": {1: GREEN}}                        # Notes: lit
+               "gate_source": {0: GREEN, 1: AMBER}}              # Sync, Notes (Andy, 2026-12-21)
 BUTTONS = step_buttons.StepButtons(MODES, LED_COLOURS, "lambda_ebb_writer")
 DISPLAY_OUTPUTS = 3   # curve_shape, curve_state, lights (ebb.nitro.in)
 LAST_BUILD: dict = {}  # the last window built, for preview.py
@@ -105,6 +107,9 @@ def build_ebb(project: dict, binary: bytes, profile: dict, outputs: int) -> dict
                                            HERE / "writer.nitro")
 
     # Wiring, in the core's input order; the note input owns the host's note proxy.
+    transport = obj(1839, "transport_component", {
+        "settings#6194": v("Object", m.settings()),
+        "use_double_precision_beattime#10070": v("Bool", True)})
     proxy_slot = body["fields"]["proxy_in_ports#177"]["value"][1]
     note_proxy = proxy_slot["Object"]
     wires = []
@@ -117,6 +122,8 @@ def build_ebb(project: dict, binary: bytes, profile: dict, outputs: int) -> dict
             proxy_slot["ObjectRef"] = 0
         elif name in params:
             wires.append(m.connection(params[name], pending))
+        elif name in TRANSPORT:
+            wires.append(m.connection(transport, pending, TRANSPORT.index(name)))
         else:
             wires.append(m.connection(controls[name], pending))
     core["fields"]["settings#6194"]["value"] = m.settings(0, 0, wires)
@@ -181,7 +188,7 @@ def build_ebb(project: dict, binary: bytes, profile: dict, outputs: int) -> dict
     # Every executable component is owned and scheduled before its consumer.
     # Triggers, then the writer, then the mode parameters it sets, then the main core.
     knobs = [controls[k[0]] for k in KNOBS]
-    children = [{"Object": c} for c in (*names, *knobs, *BUTTONS.all_triggers(), writer, *params.values())]
+    children = [{"Object": c} for c in (*names, *knobs, transport, *BUTTONS.all_triggers(), writer, *params.values())]
     children += [{"Object": c} for c in (core, *sources, *(entry["Object"] for entry in drawings))]
     body["fields"]["child_components#173"] = v("ObjectList", children)
     uid, description = project["identity"]["uuid"], project["presentation"]["description"]
