@@ -1,6 +1,6 @@
-// Probe Read Two, the main core: as Probe Read, but the writer sets two settables through two
-// event outputs (as in Probe Next). Out1 = knob, Out2 = Click A, Out3 = Click B.
-component lambda_probe_read_two_main
+// Probe Read Steps, the main core: Out1 = knob, Out2 = Ramp (0, 0.5, 1), Out3 = Output
+// (0, 0.25, 0.5, 0.75), both set on a click by the writer (Probe Next's values).
+component lambda_probe_read_steps_main
 {
     audio_inport f32 knob = 0.0;
     audio_inport f32 click_a = 0.0;

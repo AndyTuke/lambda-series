@@ -9,7 +9,5 @@ Every probe is built from `lambda-core` (see its README). Build: run the workspa
 | `led-click` | Does one click on an LED button step the setting, and does a click on an SVG LED reach the popup under it? |
 | `cycle-read` | Click-to-cycle (Polarity's trigger pattern) where the writer core reads the setting: does a graph loop load and work? |
 | `cycle-count` | The same, the writer keeping its own count: does it drift from the knob? |
-| `read` | What can the main core read? Out1 = Offset knob, Out2 = a settable turned by hand, Out3 = a settable written on a click. Answered (2026-12-21): all three live; kept as the baseline for the two below. |
-| `read-noknob` | Probe Read with no knob input to the main core (as Probe Next): do Hand and Click still reach Out1 and Out2? |
-| `read-two` | Probe Read with two click-written settables from one writer (as Probe Next): do both reach Out2 and Out3? |
+| `read-steps` | λ Ebb's button pattern: two LED buttons stepping 0, 0.5, 1 and 0, 0.25, 0.5, 0.75 on a click (a trigger per value, writer reads nothing). Do the main core's outputs follow? |
 | `ebb-check` | Does λ Ebb's Nitro DSP match the C++ port inside Bitwig? Expected values: `lambda-tides2/port/build_expected.cmd`. |
