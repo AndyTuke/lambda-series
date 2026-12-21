@@ -1,10 +1,16 @@
 # λ Ebb: layout spec
 
+## Rev 20 (2026-12-21): a bigger window
+
+- The window is 60 x 100 (was 48 x 80): every rect and text size in layout.json (rev 9) scaled by 1.25, rounded to whole units. Andy asked for a bigger window by default; Probe Big Window showed a grid panel cannot zoom, 100 rows open whole, and knobs grow only through `knob_size`.
+- Knobs: Frequency and Shape `knob_size` 2 (about 10 units) in 14 x 11 rects; Slope, Smoothness and Shift `knob_size` 0 (about 8) in 11 x 10. Until rev 19 all five were size 1 (about 6), the smallest.
+- Layout items may carry `knob_size`; the layout check refuses a rect smaller than its knob.
+
 ## Rev 19 (2026-12-21): Range legends, note readout
 
 - **Range legends:** the hardware's "1/8" and "2" discs are replaced by λ's own symbols (`lambda-core/symbols`, AGPLv3, same disc size): an eighth note on green (synced) and a sine wave on amber (free). layout.json rev 8: `range_low` and `range_medium` take `"source": "lambda-core"` and a `colour` for the disc.
 - **Note readout:** in the synced range the display prints the note value ("8 BARS" ... "1/4" ... "1/32T") at its top left, in the Range green, on a dark backing. The core sends the note index in `curve_state.x` (it was the level, always 1); `curve.sksl` draws it in a 3 x 5 pixel font. Nothing shows in the free range. The Frequency knob's own readout still shows semitones.
-- **Bigger window: open.** A grid panel does not scale, so a bigger window means a bigger layout. Probe Big Window (lambda-probe/big-window) asks whether 60 x 100 opens whole and how big `knob_size` 0 to 3 draw. If the knobs grow, the layout scales by 1.25 (48 x 80 to 60 x 100).
+- **Bigger window:** done in rev 20.
 
 ## Rev 18 (2026-12-21): Andy's changes from the hardware
 

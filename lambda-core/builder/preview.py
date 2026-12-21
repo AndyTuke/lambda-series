@@ -13,7 +13,7 @@ import re
 
 import skia
 
-from layout import PX
+from layout import KNOB_UNITS, PX
 
 SCALE = 2   # output px per SVG px
 
@@ -89,9 +89,10 @@ def render(window, target: str, values: dict, inputs: dict, labels: dict | None 
         else:
             canvas.drawRect(skia.Rect(rx + 0.5, ry + 0.5, rx + rw - 0.5, ry + rh - 0.5), outline)
             text = {1687: "knob", 1714: "popup", 1762: "name", 1880: "trigger"}.get(cid, str(cid))
-            if cid == 1687:
-                r = min(rw, rh) * 0.4
-                canvas.drawCircle(rx + rw / 2, ry + rh * 0.45, r, outline)
+            if cid == 1687:   # drawn at its size (layout.KNOB_UNITS), top centre of its rect
+                size = entry["fields"].get("knob_size#6223", {}).get("value", 1)
+                r = KNOB_UNITS[size] * k / 2 - 1
+                canvas.drawCircle(rx + rw / 2, ry + r + 1, r, outline)
             if entry["model"] is not None and id(entry["model"]) in labels:
                 text = labels[id(entry["model"])]
             canvas.drawString(text, rx + 3, ry + rh - 4, font, ink)

@@ -71,6 +71,10 @@ Research findings from 2026-12-18, for building λ-series devices. Check version
   - **Recall:** the mapping onto the window's knob survives save, full close and reopen.
   - **Size:** a 48x90 window (Probe Front Tall) opens and works, so the pop-out panel is not limited to a device panel's 53 rows.
   - **Not resizeable,** since the resizeable flags were off. Turning them on would only add empty space, because a grid does not scale (Probe Resize Grid). Keep the front panel fixed size.
+- **Window size and knob sizes (Andy, 2026-12-21, Probe Big Window).**
+  - A 60 x 100 pop-out window opens whole, bottom row and edge included (90 rows was the most tested before).
+  - A knob does not grow with its rect: `knob_size#6223` (0 to 3, the preflight's range) alone sets its size. Measured from the screenshot, ring included: size 1 about 6 units across (the smallest, and what λ Ebb used up to rev 19), size 0 about 8, size 2 about 10, size 3 about 15. The knob sits at the top centre of its rect, and spills out of one that is too small, without being cut (size 3 in a 9 x 8 rect). `layout.KNOB_UNITS` holds these numbers and `layout.check` refuses a knob rect smaller than its knob.
+  - So a bigger window means a bigger layout and bigger knob sizes; nothing zooms a grid panel.
 - **LEDs (Andy, 2026-12-18).**
   - **Drawn LEDs work (Probe LED Drawn).** SkSL LEDs, green for positive and red for negative, follow the outputs. Both work as one row-drawing and as separate one-LED drawings. A drawing that returns `half4(0)` outside the LED is transparent: whatever is below shows through.
   - **SVG `<text>` draws.**

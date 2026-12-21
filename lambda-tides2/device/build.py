@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the λ Ebb modulator (rev 19).
+"""Builds the λ Ebb modulator (rev 20).
 
 Assembles ebb.nitro from ../nitro/ebb.nitro.in and its parts, then makes the document:
 - the slot (17 x 17): the four output arrows and the ↗ button that opens the window;
@@ -151,7 +151,7 @@ def build_ebb(project: dict, binary: bytes, profile: dict, outputs: int) -> dict
     for item in data["items"]:
         kind, rect = item["kind"], item["rect"]
         if kind == "knob":
-            window.knob(controls[item["param"]], rect)
+            window.knob(controls[item["param"]], rect, item.get("knob_size", 1))
         elif kind == "led":
             # An LED button: the click targets under the ring, which lights in the mode's colour.
             BUTTONS.place(window, item["param"], rect)

@@ -23,6 +23,10 @@ LINE_EM = 1.25
 BITWIG_UNITS_PER_CHAR = 2   # Bitwig's control text, conservative
 ARROWS = {"stepper": 4, "popup": 3, "name": 0}   # a stepper: ◀ and ▶, about 2 units each
 
+# A knob's drawn size in grid units (ring included) for knob_size 0 to 3, measured from Andy's
+# screenshot of Probe Big Window (2026-12-21, about +-1 unit). It does not grow with its rect.
+KNOB_UNITS = {0: 8, 1: 6, 2: 10, 3: 15}
+
 KINDS = {"knob", "stepper", "popup", "led", "symbol", "text", "display", "lights", "name"}
 
 
@@ -61,6 +65,10 @@ def check(layout: dict, longest: dict[str, str] | None = None) -> list[str]:
             problems.append(f"{name}: {rect} is outside the {W} x {H} window")
         elif x == 0 or y == 0 or x + w == W or y + h == H:
             problems.append(f"{name}: {rect} touches the window edge (keep a 1-unit margin)")
+        if item["kind"] == "knob":
+            need = KNOB_UNITS[item.get("knob_size", 1)]
+            if w < need or h < need:
+                problems.append(f"{name}: knob size {item.get('knob_size', 1)} draws {need} x {need} units, rect is {w} x {h}")
         if item["kind"] == "text":
             issue = text_fits(item)
             if issue:

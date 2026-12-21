@@ -234,10 +234,13 @@ class Window:
                               f'<circle cx="{c}" cy="{h * PX / 2}" r="{r * 0.35}" fill="{colour}" fill-opacity="0.5"/></svg>', rect)
             self.shown_when(ring, condition, initially)
 
-    def knob(self, model: dict, rect) -> dict:
+    def knob(self, model: dict, rect, size: int = 1) -> dict:
+        """A knob. `size` 0 to 3 sets how big it draws, not the rect (Probe Big Window): about
+        8, 6, 10 and 15 grid units across, ring included (layout.KNOB_UNITS). It sits at the top
+        centre of its rect and spills out of one that is too small."""
         return self.place(1687, "knob_panel_item", model, rect, {
             "attribute_id#11012": v("Byte", 255), "title#6241": v("String", ""),
-            "knob_size#6223": v("Byte", 1), "knob_style#7055": v("Byte", 3),
+            "knob_size#6223": v("Byte", size), "knob_style#7055": v("Byte", 3),
             "label_color#7056": v("Int16", 6), "pie_color#7057": v("Int16", 6),
             "show_value_popup#10569": v("Bool", True), "show_value_popup_above#12359": v("Bool", False)})
 
