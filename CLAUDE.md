@@ -69,7 +69,7 @@ Every commit message has: a subject (with the stage or area), **Issues** (`Close
 - Device UUIDs and stable parameter identifiers are fixed once released. Never change them.
 - Process code must be real-time safe: fixed-size state, no unbounded loops. Initialise every runtime array before it is read.
 - Every control that has a CV input on the hardware is a Bitwig modulation target.
-- **Mode buttons: no read-back loops** (2026-12-20). A Nitro core that reads the parameter it writes makes a loop: Bitwig honours only the first per device, and audio from anything that reads a looped parameter is dead. Nitro state is not saved. `lambda-core/builder/led_buttons.py` (one packed parameter) is withdrawn for that reason; the replacement is being probed (Probe Next). Never draw a button's LED with a shader.
+- **Mode buttons: no read-back loops** (2026-12-20). A Nitro core that reads the parameter it writes makes a loop: Bitwig honours only the first per device, and audio from anything that reads a looped parameter is dead. Nitro state is not saved. Use `lambda-core/builder/step_buttons.py` (2026-12-21, Probe Read Steps): a parameter per mode, a writer that reads nothing, a trigger per value with only the next one shown. Never draw a button's LED with a shader.
 - **Clocking** (decided with Andy 2026-12-17): every module that runs to a clock offers the same three sources: **Free** (own rate), **Host tempo** (a note division locked to Bitwig's beat position, never to a measured rate, so loops, jumps and tempo changes stay locked; falls back to Free with no tempo) and **Notes** (each note-on is a clock pulse). Use one shared scheme; do not invent a per-module one.
 
 ## Code style (mandatory)

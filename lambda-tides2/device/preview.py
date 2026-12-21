@@ -70,9 +70,9 @@ if __name__ == "__main__":
                                     build.build_ebb)
     window, controls = build.LAST_BUILD["window"], build.LAST_BUILD["controls"]
     for name, (ramp, output, rng, slope, shape, smooth, shift, phase) in SCENARIOS.items():
-        index = (build.BUTTONS.place["ramp_mode"] * ramp + build.BUTTONS.place["output_mode"] * output
-                 + build.BUTTONS.place["range_mode"] * rng + build.BUTTONS.place["gate_source"])
-        values = {"MODES": build.BUTTONS.stored(index)}
+        stored = build.step_buttons.stored
+        values = {"RAMP_MODE": stored(ramp), "OUTPUT_MODE": stored(output),
+                  "RANGE_MODE": stored(rng), "GATE_SOURCE": stored(1)}
         labels = {}
         lights = (0.8, -0.4, 1.0, 0.0)
         data = inputs(ramp, output, slope, shape, smooth, shift, phase)

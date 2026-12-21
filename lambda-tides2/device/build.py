@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the λ Ebb modulator (rev 13).
+"""Builds the λ Ebb modulator (rev 14).
 
 Assembles ebb.nitro from ../nitro/ebb.nitro.in and its parts, then makes the document:
 - the slot (17 x 17): the four output arrows and the ↗ button that opens the window;
@@ -7,9 +7,9 @@ Assembles ebb.nitro from ../nitro/ebb.nitro.in and its parts, then makes the doc
   lambda-core's panel helpers: knobs, LED buttons lit in the hardware's colour code (one click
   steps the mode), the panel symbols (../symbols, CC-BY-SA), printed legends, the curve display
   (curve.sksl) and the output lights (lights.sksl).
-The LED buttons are lambda-core's (led_buttons.py, which explains the recipe): all four modes
-live in ONE settable parameter, MODES, read and written by ONE writer core (writer.nitro,
-generated) with a trigger per button.
+The LED buttons are lambda-core's (step_buttons.py, which explains the recipe, proven by Probe
+Read Steps): each mode is its own settable parameter, which the main core reads directly; ONE
+writer core (writer.nitro, generated) that reads nothing sets them, with a trigger per value.
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ import modulator_build  # noqa: E402
 import assemble  # noqa: E402
 import layout  # noqa: E402
 import panel  # noqa: E402
-import led_buttons  # noqa: E402
+import step_buttons  # noqa: E402
 import check_layout  # noqa: E402
 
 m, v, obj = modulator_build.m, modulator_build.v, modulator_build.obj
@@ -40,9 +40,9 @@ KNOBS = [
     ("smoothness", "Smoothness", "Smooth", 0.0, 1.0, 0.5, 1),
     ("shift", "Shift", "Shift", 0.0, 1.0, 0.5, 1),
 ]
-# Modes: Nitro input, title, number of values, default. All four are LED buttons sharing the
-# one MODES parameter, one base-8 digit each, in this order (lambda-core/builder/led_buttons.py).
-# Fixed once released: a new mode goes at the end; a mode may grow to 8 values (Range: High).
+# Modes: Nitro input, title, number of values, default. All four are LED buttons, each its own
+# parameter stored as index / 8 (lambda-core/builder/step_buttons.py). A mode may grow to 8
+# values (Range: High) without changing what saved projects mean.
 MODES = [
     ("range_mode", "Range", 2, 1),
     ("ramp_mode", "Ramp", 3, 1),
@@ -61,7 +61,7 @@ GREEN, AMBER, MAGENTA = "#00F099", "#EBA100", "#E61980"
 LED_COLOURS = {"range_mode": {0: GREEN, 1: AMBER}, "ramp_mode": {0: GREEN, 1: AMBER, 2: MAGENTA},
                "output_mode": {1: GREEN, 2: AMBER, 3: MAGENTA},   # Gates: unlit, as on the hardware
                "gate_source": {1: GREEN}}                        # Notes: lit
-BUTTONS = led_buttons.LedButtons("MODES", MODES, LED_COLOURS, "lambda_ebb_writer")
+BUTTONS = step_buttons.StepButtons(MODES, LED_COLOURS, "lambda_ebb_writer")
 DISPLAY_OUTPUTS = 3   # curve_shape, curve_state, lights (ebb.nitro.in)
 LAST_BUILD: dict = {}  # the last window built, for preview.py
 
@@ -100,8 +100,8 @@ def build_ebb(project: dict, binary: bytes, profile: dict, outputs: int) -> dict
         atom["fields"]["short_name#821"] = v("String", title)
         atom["fields"]["value_type#702"]["value"]["fields"]["unit#296"] = v("Byte", unit)
         controls[port_name] = atom
-    # Modes: the LED buttons' one parameter, its writer and a trigger per button.
-    pack, writer, triggers = BUTTONS.build(knob_template, core_template, profile, port, pending,
+    # Modes: a parameter each, their writer and a trigger per value.
+    params, writer, triggers = BUTTONS.build(knob_template, core_template, profile, port, pending,
                                            HERE / "writer.nitro")
 
     # Wiring, in the core's input order; the note input owns the host's note proxy.
@@ -115,9 +115,8 @@ def build_ebb(project: dict, binary: bytes, profile: dict, outputs: int) -> dict
             wires.append(wire)
             proxy_slot.clear()
             proxy_slot["ObjectRef"] = 0
-        elif name in triggers:
-            # A mode: the writer's whole-number output for it, not MODES itself.
-            wires.append(m.connection(writer, pending, BUTTONS.output(name)))
+        elif name in params:
+            wires.append(m.connection(params[name], pending))
         else:
             wires.append(m.connection(controls[name], pending))
     core["fields"]["settings#6194"]["value"] = m.settings(0, 0, wires)
@@ -140,15 +139,14 @@ def build_ebb(project: dict, binary: bytes, profile: dict, outputs: int) -> dict
         raise ValueError("layout.json: " + "; ".join(problems))
     drawings: list = []
     window = panel.Window(body, pending, *data["window"], children=drawings)
-    window.plate(core, 4, extra=[(writer, 1)])
+    window.plate(core, 4, extra=[(writer, len(MODES))])   # the writer's display, after its mode outputs
     for item in data["items"]:
         kind, rect = item["kind"], item["rect"]
         if kind == "knob":
             window.knob(controls[item["param"]], rect)
         elif kind == "led":
-            # An LED button: the click target under the ring, which lights in the mode's colour.
-            window.trigger(triggers[item["param"]], rect)
-            window.led_when(rect, BUTTONS.led(item["param"]))
+            # An LED button: the click targets under the ring, which lights in the mode's colour.
+            BUTTONS.place(window, item["param"], rect)
         elif kind == "symbol":
             window.symbol(SYMBOLS / f"{item['file']}.svg", rect, {"#4d4d4d": panel.DIM})
         elif kind == "text":
@@ -164,7 +162,7 @@ def build_ebb(project: dict, binary: bytes, profile: dict, outputs: int) -> dict
         else:
             raise ValueError(f"layout.json: unknown kind {kind!r}")
     front = window.panel(main)
-    LAST_BUILD.update(window=window, controls=controls, pack=pack)
+    LAST_BUILD.update(window=window, controls=controls, params=params)
 
     # The slot (17 x 17): the four arrows and the button that opens the window. No Detail panel,
     # so no expand arrow.
@@ -181,11 +179,9 @@ def build_ebb(project: dict, binary: bytes, profile: dict, outputs: int) -> dict
                            "height#6233": v("Byte", 17), "expressions#6277": v("ObjectList", [])})
 
     # Every executable component is owned and scheduled before its consumer.
-    # MODES is owned inside the writer's wires, so the list refers back to it after the writer;
-    # the main core, which reads the writer's mode outputs, comes after them.
+    # Triggers, then the writer, then the mode parameters it sets, then the main core.
     knobs = [controls[k[0]] for k in KNOBS]
-    children = [{"Object": c} for c in (*names, *knobs, *triggers.values(), writer)]
-    children += [panel.list_ref(pending, pack)]
+    children = [{"Object": c} for c in (*names, *knobs, *BUTTONS.all_triggers(), writer, *params.values())]
     children += [{"Object": c} for c in (core, *sources, *(entry["Object"] for entry in drawings))]
     body["fields"]["child_components#173"] = v("ObjectList", children)
     uid, description = project["identity"]["uuid"], project["presentation"]["description"]

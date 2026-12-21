@@ -15,14 +15,12 @@ component lambda_ebb
     audio_inport f32 slope = 0.5;         // 0 to 1
     audio_inport f32 smoothness = 0.5;    // 0 to 1, centre = neither filter nor fold
     audio_inport f32 shift = 0.5;         // 0 to 1, centre = no shift
-    // The modes are settable decimals (whole numbers), so the LED buttons can step them. Each
-    // button's writer is its own small core (device/build.py, WRITER), and these inputs come from
-    // the writers' mode_out, not from the parameters: rev 6 and 7 wired the parameters here too
-    // and this core then gave no output.
-    audio_inport f32 range_mode = 1.0;    // 0 Low, 1 Medium ("range" is a Nitro keyword)
-    audio_inport f32 ramp_mode = 1.0;     // 0 AD, 1 Looping, 2 AR
+    // The modes are settable decimals the LED buttons step, stored as index / 8 (one parameter
+    // each, read here directly; lambda-core/builder/step_buttons.py, Probe Read Steps).
+    audio_inport f32 range_mode = 0.125;  // 0 Low, 1 Medium ("range" is a Nitro keyword)
+    audio_inport f32 ramp_mode = 0.125;   // 0 AD, 1 Looping, 2 AR
     audio_inport f32 output_mode = 0.0;   // 0 Gates, 1 Amplitude, 2 Slope/Phase, 3 Frequency
-    audio_inport f32 gate_source = 1.0;   // 0 Off, 1 Notes
+    audio_inport f32 gate_source = 0.125; // 0 Off, 1 Notes
 
     audio_outport f32 out1;
     audio_outport f32 out2;
@@ -716,11 +714,11 @@ component lambda_ebb
         f32 knob_slope = slope;
         f32 knob_smoothness = smoothness;
         f32 knob_shift = shift;
-        // Modes arrive as decimals: round to the nearest whole value.
-        i32 sel_range = cast(fmax(range_mode, 0.0) + 0.5, i32);
-        i32 sel_ramp = cast(fmax(ramp_mode, 0.0) + 0.5, i32);
-        i32 sel_output = cast(fmax(output_mode, 0.0) + 0.5, i32);
-        i32 sel_gate = cast(fmax(gate_source, 0.0) + 0.5, i32);
+        // Modes arrive as index / 8: back to the nearest whole index.
+        i32 sel_range = cast(fmax(range_mode, 0.0) * 8.0 + 0.5, i32);
+        i32 sel_ramp = cast(fmax(ramp_mode, 0.0) * 8.0 + 0.5, i32);
+        i32 sel_output = cast(fmax(output_mode, 0.0) * 8.0 + 0.5, i32);
+        i32 sel_gate = cast(fmax(gate_source, 0.0) * 8.0 + 0.5, i32);
         if (sel_range > 1) { sel_range = 1; }
         if (sel_ramp > 2) { sel_ramp = 2; }
         if (sel_output > 3) { sel_output = 3; }
