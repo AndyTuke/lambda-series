@@ -797,16 +797,10 @@ component lambda_ebb
         out3 = o3;
         out4 = o4;
 
-        // The display. The curve is output 1: the shaped, folded slope (from the generator's own
-        // conditioned parameters) times a level that depends on the output mode.
+        // The display. The curve is the central waveform: the shaped, folded, smoothed slope
+        // (from the generator's own conditioned parameters) at full level, whatever Shift and the
+        // output mode do with it; the four light bars show the outputs (Andy, 2026-12-21).
         f32 level = 1.0;
-        if (sel_output == 0) { level = shift_shown; }   // Gates: Shift is out 1's level
-        else if (sel_output == 1)
-        {
-            // Amplitude: out 1's share of the slope panned by Shift.
-            level = fmax(1.0 - fabs(1.0 - fabs(shift_shown * 5.1)), 0.0);
-            if (shift_shown < 0.0) { level = 0.0 - level; }
-        }
         // Below the centre, Smoothness low-passes out 1: one pole's time constant in cycles.
         f32 tau = 0.0;
         f32 smooth_now = fmin(fmax(knob_smoothness, 0.0), 1.0);

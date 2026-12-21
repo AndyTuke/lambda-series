@@ -36,12 +36,7 @@ def taper(x):
 
 def inputs(ramp, output, slope, shape, smooth, shift, phase):
     pw = slope if slope >= 0.5 else 0.5 + 0.6 * (slope - 0.5) / (abs(slope - 0.5) + 0.1)
-    s = 2.0 * shift - 1.0
-    level = 1.0
-    if output == 0:
-        level = s
-    elif output == 1:
-        level = max(1.0 - abs(1.0 - abs(s * 5.1)), 0.0) * (-1 if s < 0 else 1)
+    level = 1.0   # the central waveform at full level, whatever Shift and the output mode do
     tau = 0.0
     if smooth < 0.5:
         f0 = 2.0 / 48000.0

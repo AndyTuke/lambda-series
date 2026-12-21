@@ -5,7 +5,7 @@
 // Checked against the device's own tables by lambda-tides2/tools/check_curve.py.
 //
 // audioLow    = <pulse width, shape (5 to 11: table row + fraction), fold (0 to 1), ramp mode>
-// audioMedium = <level (output 1 = curve x level), low-pass time constant (cycles, 0 = off),
+// audioMedium = <level (1: the central waveform at full level), low-pass time constant (cycles, 0 = off),
 //                dot position (0 to 1), running (1) or idle (0)>
 uniform float4 audioLow;
 uniform float4 audioMedium;
@@ -139,7 +139,7 @@ half4 main(float2 fragCoord) {
         float gslope = (g1 - g0) * scale;
         float gd = abs(fragCoord.y - gy) / sqrt(1.0 + gslope * gslope);
         colour = mix(colour, lit * 0.35, clamp(1.2 - gd, 0.0, 1.0) * 0.8);
-        // Bright: output 1 as it is sent, level and low-pass included.
+        // Bright: the central waveform, low-pass included.
         float y0 = output_at(x, audioLow, tau) * level, y1 = output_at(x + dx, audioLow, tau) * level;
         float y = zero - y0 * scale;
         float slope = (y1 - y0) * scale;
