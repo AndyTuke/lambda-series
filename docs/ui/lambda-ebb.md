@@ -1,5 +1,9 @@
 # λ Ebb: layout spec
 
+## Rev 21 (2026-12-21): the note readout moves to the bottom right
+
+- Andy: "move it down to the bottom right on the level with the Sync/Notes button". The note value is now its own drawing, `readout.sksl`, in `note_readout` [34, 91, 25, 6] (layout.json rev 10, kind `readout`), right-aligned, transparent around the text, fed by the core's `curve_state` (x = the note index). The curve display no longer prints it.
+
 ## Rev 20 (2026-12-21): a bigger window
 
 - The window is 60 x 100 (was 48 x 80): every rect and text size in layout.json (rev 9) scaled by 1.25, rounded to whole units. Andy asked for a bigger window by default; Probe Big Window showed a grid panel cannot zoom, 100 rows open whole, and knobs grow only through `knob_size`.

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Builds the λ Ebb modulator (rev 20).
+"""Builds the λ Ebb modulator (rev 21).
 
 Assembles ebb.nitro from ../nitro/ebb.nitro.in and its parts, then makes the document:
 - the slot (17 x 17): the four output arrows and the ↗ button that opens the window;
 - the window: the front panel from Victor's layout.json (docs/ui/lambda-ebb.md), drawn with
   lambda-core's panel helpers: knobs, LED buttons lit in the hardware's colour code (one click
   steps the mode), the panel symbols (../symbols, CC-BY-SA), printed legends, the curve display
-  (curve.sksl) and the output lights (lights.sksl).
+  (curve.sksl), the note readout (readout.sksl) and the output lights (lights.sksl).
 The LED buttons are lambda-core's (step_buttons.py, which explains the recipe, proven by Probe
 Read Steps): each mode is its own settable parameter, which the main core reads directly; ONE
 writer core (writer.nitro, generated) that reads nothing sets them, with a trigger per value.
@@ -164,6 +164,8 @@ def build_ebb(project: dict, binary: bytes, profile: dict, outputs: int) -> dict
             window.text(rect, item["text"], item.get("colour", panel.LEGEND), item["size_px"], item.get("align", "middle"))
         elif kind == "display":
             window.drawing((HERE / "curve.sksl").read_text(encoding="utf-8"), core, OUTPUTS, rect, second=OUTPUTS + 1)
+        elif kind == "readout":   # the synced note value (readout.sksl), from the display output
+            window.drawing((HERE / "readout.sksl").read_text(encoding="utf-8"), core, OUTPUTS + 1, rect)
         elif kind == "lights":
             window.drawing((HERE / "lights.sksl").read_text(encoding="utf-8"), core, OUTPUTS + 2, rect)
         elif kind == "name":

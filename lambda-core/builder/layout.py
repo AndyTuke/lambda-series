@@ -27,7 +27,7 @@ ARROWS = {"stepper": 4, "popup": 3, "name": 0}   # a stepper: ◀ and ▶, about
 # screenshot of Probe Big Window (2026-12-21, about +-1 unit). It does not grow with its rect.
 KNOB_UNITS = {0: 8, 1: 6, 2: 10, 3: 15}
 
-KINDS = {"knob", "stepper", "popup", "led", "symbol", "text", "display", "lights", "name"}
+KINDS = {"knob", "stepper", "popup", "led", "symbol", "text", "display", "lights", "readout", "name"}
 
 
 def load(path: Path) -> dict:

@@ -24,6 +24,7 @@
     "sksl": [
       "../../lambda-core/sksl/plate.sksl",
       "curve.sksl",
+      "readout.sksl",
       "lights.sksl"
     ]
   },

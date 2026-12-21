@@ -1,5 +1,5 @@
 {
- "rev": 9,
+ "rev": 10,
  "window": [
   60,
   100
@@ -508,6 +508,16 @@
    "colour": "#EBA100",
    "size_px": 10.0,
    "align": "start"
+  },
+  {
+   "id": "note_readout",
+   "kind": "readout",
+   "rect": [
+    34,
+    91,
+    25,
+    6
+   ]
   }
  ]
 }
