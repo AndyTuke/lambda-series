@@ -137,6 +137,7 @@ class Window:
         self.children = body["fields"]["child_components#173"]["value"] if children is None else children
         self.items, self.expressions = [], []
         self.record = []   # what was placed, for preview.py: {"cid", "rect", "model", "fields", ...}
+        self.drawings = 0  # drawings made so far; each gets its own preset identifier
 
     def place(self, cid: int, name: str, model, rect, fields=None) -> dict:
         item = m.panel_item(cid, name, model, self.pending, fields or {})
@@ -150,7 +151,11 @@ class Window:
         """A live SkSL drawing (5512, shown by surface 5517). Its first input, `audioLow`, is
         `source`'s output `port` (an f32<4>); `second`, another output of `source`, becomes
         `audioMedium` (as in Polarity's Step Sequencer). `extra`: more (core, port) inputs, in
-        the next slots, which give those cores a consumer. Transparent where it returns half4(0)."""
+        the next slots, which give those cores a consumer. Transparent where it returns half4(0).
+        Each drawing gets its own preset identifier (PANEL_DRAWING_1, _2, ...): with the
+        blueprint's one shared "PANEL_DRAWING", only the last drawing survived save and reload
+        (Probe Draw Reload, λ Ebb rev 14 and 16, 2026-12-21)."""
+        self.drawings += 1
         wires = [m.connection(source, self.pending, port)]
         if second is not None:
             wires.append(m.connection(source, self.pending, second))
@@ -161,7 +166,7 @@ class Window:
                 *wires, *(empty_connection() for _ in range(9 - len(wires)))])),
             "channel_count#607": v("Byte", 0), "name#374": v("String", ""),
             "prevent_parent_from_sleeping#11002": v("Bool", False),
-            "preset_identifier#701": v("String", "PANEL_DRAWING"),
+            "preset_identifier#701": v("String", f"PANEL_DRAWING_{self.drawings}"),
             "#16316": v("WideString", code)})
         self.children.append({"Object": component})  # after its source
         self.place(5517, "", component, rect)
