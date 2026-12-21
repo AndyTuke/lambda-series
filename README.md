@@ -8,7 +8,7 @@ Free and as-is, never sold. Patchbay and these devices are not made, supported o
 
 | Device | What it is | Ported from | Status |
 |---|---|---|---|
-| **λ Ebb** | A function generator modulator with four related outputs. Attack-decay, looping and attack-release slopes, shaped by Shape, Slope, Smoothness and Shift. Runs free or synced to note values (8 bars to 1/32T, dotted and triplet included), and can be retriggered by notes. Full front panel in a pop-out window, with a live curve display and output meters. | Tides 2 | In testing; first release soon |
+| **λ Ebb** | A function generator modulator with four related outputs. Attack-decay, looping and attack-release slopes, shaped by Shape, Slope, Smoothness and Shift. Runs free or synced to note values (8 bars to 1/32T, dotted and triplet included), and can be retriggered by notes. Full front panel in a pop-out window, with a live curve display and output meters. | Tides 2 | **0.1.0** ([download](../../releases/tag/ebb-v0.1.0)) |
 | λ (name to come) | A random sequencer modulator: random gates and voltages, quantised to scales, with a loop memory ("déjà vu"). | Marbles | Planned |
 | λ (name to come) | A segment generator modulator: envelopes, LFOs and step sequences built from linked segments. | Stages | Planned |
 
