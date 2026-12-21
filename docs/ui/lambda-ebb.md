@@ -1,5 +1,9 @@
 # λ Ebb: layout spec
 
+## Rev 22 (2026-12-21): a symmetric layout
+
+- Andy: Frequency and Shape were not placed equally (Shape's scale marks pushed it right and Ramp left); keep a clear symmetry. layout.json rev 11 mirrors the upper panel about the centre line, x = 30: Range, Frequency and Slope in a column at x = 11; Output, Shape and Shift at x = 49; Ramp and Smoothness on the centre line. Shape's scale marks are all 4 x 2 on both sides. The hardware's offsets are given up for the symmetry.
+
 ## Rev 21 (2026-12-21): the note readout moves to the bottom right
 
 - Andy: "move it down to the bottom right on the level with the Sync/Notes button". The note value is now its own drawing, `readout.sksl`, in `note_readout` [34, 91, 25, 6] (layout.json rev 10, kind `readout`), right-aligned, transparent around the text, fed by the core's `curve_state` (x = the note index). The curve display no longer prints it.
