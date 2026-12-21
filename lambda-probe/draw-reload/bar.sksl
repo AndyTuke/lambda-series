@@ -1,0 +1,12 @@
+// Probe Draw Reload: a framed box with a bar whose width follows audioLow.x (a moving phase).
+uniform float4 audioLow;
+
+half4 main(float2 fragCoord) {
+    float2 size = iResolution.xy;
+    float3 colour = float3(0.086, 0.086, 0.094);
+    if (fragCoord.x < 1.5 || fragCoord.y < 1.5 || fragCoord.x > size.x - 1.5 || fragCoord.y > size.y - 1.5)
+        colour = float3(0.54, 0.55, 0.57);
+    else if (fragCoord.x < size.x * audioLow.x && fragCoord.y > size.y * 0.3 && fragCoord.y < size.y * 0.7)
+        colour = float3(0.0, 0.941, 0.6);
+    return half4(half3(colour), 1.0);
+}
